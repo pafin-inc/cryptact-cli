@@ -1,7 +1,9 @@
 import * as crypto from "crypto";
 import * as http from "http";
 import type * as net from "net";
+import { errors } from "../i18n/cli-errors";
 import { getConfig } from "./config";
+import { t } from "./i18n";
 import { info, success } from "./output";
 import { StoredTokens, saveTokens } from "./token-store";
 
@@ -116,7 +118,7 @@ async function exchangeCodeForTokens(
 
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(`Token exchange failed (${res.status}): ${text}`);
+    throw new Error(t(errors, "tokenExchangeFailed", { status: res.status, detail: text }));
   }
 
   const data = (await res.json()) as {
@@ -150,7 +152,7 @@ export async function refreshAccessToken(refreshToken: string): Promise<StoredTo
 
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(`Token refresh failed (${res.status}): ${text}`);
+    throw new Error(t(errors, "tokenRefreshFailed", { status: res.status, detail: text }));
   }
 
   const data = (await res.json()) as {
@@ -183,7 +185,7 @@ export async function revokeToken(refreshToken: string): Promise<void> {
 
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(`Token revocation failed (${res.status}): ${text}`);
+    throw new Error(t(errors, "tokenRevocationFailed", { status: res.status, detail: text }));
   }
 }
 
@@ -197,7 +199,7 @@ export async function revokeConsent(accessToken: string): Promise<void> {
 
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(`Consent revocation failed (${res.status}): ${text}`);
+    throw new Error(t(errors, "consentRevocationFailed", { status: res.status, detail: text }));
   }
 }
 

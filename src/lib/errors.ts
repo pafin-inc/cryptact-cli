@@ -4,6 +4,10 @@
  * Scripts and agents branch on the exit code instead of parsing stderr:
  *   0 success · 1 general · 2 auth · 3 rate-limit · 4 bad params · 5 network
  */
+
+import { errors } from "../i18n/cli-errors";
+import { t } from "./i18n";
+
 export const ExitCode = {
   OK: 0,
   GENERAL: 1,
@@ -72,17 +76,12 @@ export class ApiError extends CliError {
 // once published outside the monorepo.
 export const LEGAL_CONSENT_REQUIRED_CODE = "legal-consent-required";
 
-export const LEGAL_CONSENT_REQUIRED_MESSAGE =
-  "Legal consent required: this account must accept the updated Terms of Use " +
-  "and Privacy Policy before it can use the API. Open the cryptact web app, " +
-  "accept them in the welcome dialog, then retry.";
-
 /** 403 with `error.code === "legal-consent-required"`: the account is blocked
  * until a human accepts the updated Terms of Use / Privacy Policy in the web
  * or mobile app. Re-logging in or retrying does not clear it. */
 export class ConsentRequiredError extends ApiError {
   constructor(status: number) {
-    super(LEGAL_CONSENT_REQUIRED_MESSAGE, status, LEGAL_CONSENT_REQUIRED_CODE);
+    super(t(errors, "legalConsentRequired"), status, LEGAL_CONSENT_REQUIRED_CODE);
   }
 }
 

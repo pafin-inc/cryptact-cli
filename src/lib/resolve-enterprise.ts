@@ -6,8 +6,10 @@
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
+import { errors } from "../i18n/cli-errors";
 import { apiGet } from "./api-client";
 import { UsageError } from "./errors";
+import { t } from "./i18n";
 import { ownUserguid } from "./token-store";
 
 interface UserInfoReceive {
@@ -71,9 +73,7 @@ export async function getUserInfo(): Promise<UserInfoReceive> {
 export async function assertNotEnterprise(): Promise<void> {
   const info = await getUserInfo();
   if (info.role === "Enterprise") {
-    throw new Error(
-      "Billing is managed at the organization level and is not available for enterprise accounts."
-    );
+    throw new Error(t(errors, "billingEnterprise"));
   }
 }
 
@@ -86,5 +86,5 @@ export function clearEnterpriseCache(): void {
  * is enterprise-only and stripped from this build, so this is unreachable.
  */
 export async function resolveEnterpriseContext(): Promise<{ orgId: number }> {
-  throw new UsageError("Organization commands are not available in this build.");
+  throw new UsageError(t(errors, "organizationCommandsUnavailable"));
 }

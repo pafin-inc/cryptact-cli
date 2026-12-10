@@ -1,4 +1,6 @@
+import { errors } from "../i18n/cli-errors";
 import { getConfig } from "./config";
+import { t } from "./i18n";
 import { info, success } from "./output";
 import { StoredTokens, saveTokens } from "./token-store";
 
@@ -64,7 +66,7 @@ async function requestDeviceCode(): Promise<DeviceAuthResponse> {
 
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(`Failed to request device code (${res.status}): ${text}`);
+    throw new Error(t(errors, "deviceCodeRequestFailed", { status: res.status, detail: text }));
   }
 
   return (await res.json()) as DeviceAuthResponse;
@@ -107,17 +109,17 @@ async function pollForToken(
         pollInterval = Math.min(pollInterval + SLOW_DOWN_INCREMENT_SEC, MAX_POLL_INTERVAL_SEC);
         continue;
       case "access_denied":
-        throw new Error("Authorization was denied by the user.");
+        throw new Error(t(errors, "authorizationDenied"));
       case "expired_token":
-        throw new Error("Device code expired before authorization was completed.");
+        throw new Error(t(errors, "deviceCodeExpired"));
       default:
         throw new Error(
-          `Unexpected error during device code polling: ${errorCode ?? res.statusText}`
+          t(errors, "deviceCodePollingFailed", { error: errorCode ?? res.statusText })
         );
     }
   }
 
-  throw new Error("Device code expired before authorization was completed.");
+  throw new Error(t(errors, "deviceCodeExpired"));
 }
 
 export async function deviceCodeLogin(): Promise<void> {

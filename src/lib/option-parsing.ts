@@ -9,7 +9,9 @@
  *   - the `--execute` gate on destructive commands.
  */
 import type { OptionDef } from "../cli-spec";
+import { errors } from "../i18n/cli-errors";
 import { UsageError } from "./errors";
+import { t } from "./i18n";
 
 export function parseOptionValue(
   raw: unknown,
@@ -22,7 +24,7 @@ export function parseOptionValue(
       // schema-derived booleans take an explicit value so `false` is sendable.
       if (raw === true || raw === "true") return true;
       if (raw === "false") return false;
-      throw new Error(`Expected true or false, got ${JSON.stringify(raw)}`);
+      throw new Error(t(errors, "expectedBoolean", { value: JSON.stringify(raw) }));
     case "number": {
       if (typeof raw === "number") return raw;
       // Number("") / Number("  ") === 0 and Number("1e999") === Infinity
@@ -30,7 +32,7 @@ export function parseOptionValue(
       const trimmed = String(raw).trim();
       const n = Number(trimmed);
       if (trimmed === "" || !Number.isFinite(n)) {
-        throw new Error(`Expected a number, got ${JSON.stringify(raw)}`);
+        throw new Error(t(errors, "expectedNumber", { value: JSON.stringify(raw) }));
       }
       return n;
     }
@@ -39,7 +41,7 @@ export function parseOptionValue(
       try {
         return JSON.parse(raw);
       } catch {
-        throw new Error(`Expected JSON, got ${JSON.stringify(raw)}`);
+        throw new Error(t(errors, "expectedJson", { value: JSON.stringify(raw) }));
       }
     default:
       return raw;

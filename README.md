@@ -60,6 +60,11 @@ cryptact ledger show
 
 ---
 
+### Language
+
+Error messages are in English or Japanese. Set `CRYPTACT_LANG=ja` (or `en`) to choose; otherwise the
+CLI follows `LC_ALL`, `LC_MESSAGES`, then `LANG`, and falls back to English.
+
 ## Examples
 
 ### Import exchange data via API key

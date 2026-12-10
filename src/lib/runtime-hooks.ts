@@ -14,9 +14,11 @@
  */
 import type { Command } from "commander";
 import type { CommandDef } from "../cli-spec";
+import { errors } from "../i18n/cli-errors";
 import { apiGet } from "./api-client";
 import { dispatch } from "./dispatcher";
 import { formatResponse, printHuman } from "./format-response";
+import { t } from "./i18n";
 import {
   fmt,
   getOutputFormat,
@@ -61,7 +63,7 @@ async function waitForLedgerProcessing(ledgerId: string, quiet: boolean): Promis
   let lastState = "";
   for (;;) {
     if (Date.now() - startedAt > POLL_TIMEOUT_MS) {
-      throw new Error("Timed out waiting for ledger processing to complete (60 minutes)");
+      throw new Error(t(errors, "ledgerProcessingTimeout", { minutes: POLL_TIMEOUT_MS / 60_000 }));
     }
     await new Promise(resolve => setTimeout(resolve, POLL_INTERVAL_MS));
     const res = await apiGet<{ processStatus?: { state?: string } }>(

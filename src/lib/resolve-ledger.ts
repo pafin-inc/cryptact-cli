@@ -1,6 +1,9 @@
 /** Single ledger per account, derived from the id token. Customer-aware paths are enterprise-only. */
+
+import { errors } from "../i18n/cli-errors";
 import { apiPost } from "./api-client";
 import { UsageError } from "./errors";
+import { t } from "./i18n";
 import { loadTokens } from "./token-store";
 
 interface LedgerSearchResult {
@@ -17,16 +20,16 @@ interface LedgerSearchResponse {
 function getUserGuidFromIdToken(): string {
   const tokens = loadTokens();
   if (!tokens?.id_token) {
-    throw new Error("No id_token found. Run `cryptact auth login` first.");
+    throw new Error(t(errors, "noIdToken"));
   }
   const parts = tokens.id_token.split(".");
   const payload = parts[1];
   if (!payload) {
-    throw new Error("Malformed id_token. Run `cryptact auth login` to re-authenticate.");
+    throw new Error(t(errors, "malformedIdToken"));
   }
   const decoded = JSON.parse(Buffer.from(payload, "base64url").toString());
   if (!decoded.sub) {
-    throw new Error("Could not determine user identity from token.");
+    throw new Error(t(errors, "noUserIdentity"));
   }
   return decoded.sub as string;
 }
@@ -35,7 +38,7 @@ export async function resolveLedgerId(customerGuidOverride?: string): Promise<st
   // `--customer` is enterprise-only — fail loudly instead of silently falling
   // back to the caller's own ledger.
   if (customerGuidOverride) {
-    throw new UsageError("--customer is not supported in this build (single personal ledger).");
+    throw new UsageError(t(errors, "customerFlagUnsupported"));
   }
   const userguid = getUserGuidFromIdToken();
   const data = await apiPost<LedgerSearchResponse>("/ledger/search", {
@@ -44,16 +47,14 @@ export async function resolveLedgerId(customerGuidOverride?: string): Promise<st
   });
 
   if (data.results.length === 0) {
-    throw new Error("No ledger found for your account.");
+    throw new Error(t(errors, "noLedger"));
   }
 
   if (data.results.length > 1) {
     const list = data.results
-      .map(r => `  ${r.ledgerId} (${r.email || r.customerName || "unknown"})`)
+      .map(r => `  ${r.ledgerId} (${r.email || r.customerName || t(errors, "unknownLedgerOwner")})`)
       .join("\n");
-    throw new Error(
-      `Multiple ledgers found. This CLI is for personal accounts with a single ledger.\n${list}`
-    );
+    throw new Error(t(errors, "multipleLedgers", { ledgers: list }));
   }
 
   return data.results[0].ledgerId;

@@ -13,6 +13,7 @@
 import { Command } from "commander";
 import { type CommandDef, spec } from "./cli-spec";
 import { extraCommands } from "./extras";
+import { errors } from "./i18n/cli-errors";
 import { type CompletionShell, generateCompletion } from "./lib/completions";
 import { version } from "./lib/config";
 import { lookupParentOption, runCommand } from "./lib/default-handler";
@@ -20,6 +21,7 @@ import { dispatch } from "./lib/dispatcher";
 import { CliError, ExitCode, exitCodeForError, UsageError } from "./lib/errors";
 import type { ExtraCommand } from "./lib/extras-types";
 import { formatResponse } from "./lib/format-response";
+import { t } from "./lib/i18n";
 import { parseFlags, shouldRefuseDestructive } from "./lib/option-parsing";
 import { error, getOutputFormat, isJsonMode, printErrorJson } from "./lib/output";
 import { resolveLedgerId } from "./lib/resolve-ledger";
@@ -154,7 +156,7 @@ function registerRouteCommand(parent: Command, cmdDef: CommandDef): void {
         maxPages = Number(rawOptions.maxPages);
         if (!Number.isInteger(maxPages) || maxPages < 1) {
           throw new UsageError(
-            `--max-pages expects a positive integer, got '${rawOptions.maxPages}'`
+            t(errors, "maxPagesInvalid", { value: String(rawOptions.maxPages) })
           );
         }
       }

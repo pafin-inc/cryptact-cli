@@ -1,6 +1,8 @@
 import { Command } from "commander";
+import { errors } from "../i18n/cli-errors";
 import { ColorName, c, FormatterInput } from "./colors";
 import { CliError, UsageError } from "./errors";
+import { t } from "./i18n";
 
 /** Sentinel value the backend returns for masked/hidden numeric fields. */
 const Z3 = "000.000";
@@ -219,7 +221,7 @@ export function getOutputFormat(cmd: Command): OutputFormat {
     if (typeof opts.format === "string") {
       const format = opts.format.toLowerCase();
       if (format === "table" || format === "json" || format === "csv") return format;
-      throw new UsageError(`Unknown --format '${opts.format}'. Supported: table, json, csv`);
+      throw new UsageError(t(errors, "unknownFormat", { format: opts.format }));
     }
     current = current.parent;
   }

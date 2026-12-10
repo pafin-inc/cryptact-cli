@@ -479,7 +479,7 @@ export const spec: GroupDef[] = [
             flag: "--exchange <exchange>",
             key: "exchange",
             description:
-              "Exchange identifier (e.g. 'binance', 'bitflyer'). Must be API-capable. (47 values — see: cryptact reference show api_exchange)",
+              "Exchange identifier (e.g. 'binance', 'bitflyer'). Must be API-capable. (48 values — see: cryptact reference show api_exchange)",
             required: true,
             type: "string",
             enumRef: "api_exchange"
@@ -597,7 +597,7 @@ export const spec: GroupDef[] = [
             flag: "--exchange <exchange>",
             key: "exchange",
             description:
-              "Exchange identifier (e.g. 'binance'). Must be API-capable (47 values — see: cryptact reference show api_exchange)",
+              "Exchange identifier (e.g. 'binance'). Must be API-capable (48 values — see: cryptact reference show api_exchange)",
             required: true,
             type: "string",
             enumRef: "api_exchange"
@@ -681,7 +681,7 @@ export const spec: GroupDef[] = [
           {
             flag: "--exchange <exchange>",
             key: "exchange",
-            description: "exchange (47 values — see: cryptact reference show api_exchange)",
+            description: "exchange (48 values — see: cryptact reference show api_exchange)",
             required: true,
             type: "string",
             enumRef: "api_exchange"
@@ -737,7 +737,7 @@ export const spec: GroupDef[] = [
             flag: "--exchange-id <exchange-id>",
             key: "exchangeId",
             description:
-              "Exchange identifier: a CEX exchange ID (e.g. 'binance'), a DeFi chain ID (e.g. 'ethereum'), the literal 'defi' for all chains, or a chain family ('EVM' | 'SOLANA' | 'COSMOS' | 'BITCOIN' | 'SUI'). Omit to sync every connected exchange. (100 values — see: cryptact reference show exchange-id)",
+              "Exchange identifier: a CEX exchange ID (e.g. 'binance'), a DeFi chain ID (e.g. 'ethereum'), the literal 'defi' for all chains, or a chain family ('EVM' | 'SOLANA' | 'COSMOS' | 'BITCOIN' | 'SUI'). Omit to sync every connected exchange. (102 values — see: cryptact reference show exchange-id)",
             required: false,
             type: "string",
             enumRef: "exchange-id"
@@ -897,6 +897,14 @@ export const spec: GroupDef[] = [
             required: true,
             type: "number",
             nullable: true
+          },
+          {
+            flag: "--instruments <json>",
+            key: "instruments",
+            description:
+              "Restrict the Guardian reports to these instruments. Ignored for every non-Guardian download file. — JSON array",
+            required: false,
+            type: "json"
           }
         ]
       },
@@ -1099,6 +1107,14 @@ export const spec: GroupDef[] = [
             type: "number"
           },
           {
+            flag: "--ledger.negative-balance-handling <negative-balance-handling>",
+            key: "ledger.negativeBalanceHandling",
+            description: 'ledger.negativeBalanceHandling (one of: "IGNORE", "WARN", "ERROR")',
+            required: false,
+            type: "string",
+            enumRef: "negative-balance-handling"
+          },
+          {
             flag: "--ledger.position-decimal-places <n>",
             key: "ledger.positionDecimalPlaces",
             description: "ledger.positionDecimalPlaces",
@@ -1153,6 +1169,16 @@ export const spec: GroupDef[] = [
             nullable: true
           },
           {
+            flag: "--ledger.locking-fiscal-month <n>",
+            key: "ledger.lockingFiscalMonth",
+            description:
+              'ledger.lockingFiscalMonth (12 values — see: cryptact reference show locking-fiscal-month) — accepts "null"',
+            required: false,
+            type: "number",
+            enumRef: "locking-fiscal-month",
+            nullable: true
+          },
+          {
             flag: "--ledger.onboarding-status <onboarding-status>",
             key: "ledger.onboardingStatus",
             description:
@@ -1170,16 +1196,23 @@ export const spec: GroupDef[] = [
             type: "boolean"
           },
           {
-            flag: "--ledger.has-restricted-action-access <true|false>",
-            key: "ledger.hasRestrictedActionAccess",
-            description: "ledger.hasRestrictedActionAccess",
+            flag: "--ledger.import-asset-movements <true|false>",
+            key: "ledger.importAssetMovements",
+            description: "ledger.importAssetMovements",
             required: false,
             type: "boolean"
           },
           {
-            flag: "--ledger.import-asset-movements <true|false>",
-            key: "ledger.importAssetMovements",
-            description: "ledger.importAssetMovements",
+            flag: "--ledger.allow-monthly-periodic-average <true|false>",
+            key: "ledger.allowMonthlyPeriodicAverage",
+            description: "ledger.allowMonthlyPeriodicAverage",
+            required: false,
+            type: "boolean"
+          },
+          {
+            flag: "--ledger.journal-enabled <true|false>",
+            key: "ledger.journalEnabled",
+            description: "ledger.journalEnabled",
             required: false,
             type: "boolean"
           },
@@ -1521,7 +1554,7 @@ export const spec: GroupDef[] = [
             flag: "--transaction.act <act>",
             key: "transaction.act",
             description:
-              "transaction.act (34 values — see: cryptact reference show transaction_action)",
+              "transaction.act (35 values — see: cryptact reference show transaction_action)",
             required: false,
             type: "string",
             enumRef: "transaction_action"
@@ -1543,7 +1576,7 @@ export const spec: GroupDef[] = [
           {
             flag: "--transaction.comment <comment>",
             key: "transaction.comment",
-            description: 'transaction.comment — accepts "null"',
+            description: 'Free-text note, at most 256 characters. — accepts "null"',
             required: false,
             type: "string",
             nullable: true
@@ -1965,7 +1998,7 @@ export const spec: GroupDef[] = [
             flag: "--chain <chain>",
             key: "chain",
             description:
-              "Lowercase chain identifier (e.g. 'ethereum', 'bitcoin'). (46 values — see: cryptact reference show defi_exchange) — additional validation applies; some listed values may be rejected",
+              "Lowercase chain identifier (e.g. 'ethereum', 'bitcoin'). (47 values — see: cryptact reference show defi_exchange) — additional validation applies; some listed values may be rejected",
             required: true,
             type: "string",
             enumRef: "defi_exchange"
@@ -2083,7 +2116,7 @@ export const spec: GroupDef[] = [
             flag: "--chain <chain>",
             key: "chain",
             description:
-              "Lowercase chain identifier (e.g. 'ethereum', 'bitcoin'). (46 values — see: cryptact reference show defi_exchange) — additional validation applies; some listed values may be rejected",
+              "Lowercase chain identifier (e.g. 'ethereum', 'bitcoin'). (47 values — see: cryptact reference show defi_exchange) — additional validation applies; some listed values may be rejected",
             required: true,
             type: "string",
             enumRef: "defi_exchange"
@@ -2095,6 +2128,7 @@ export const spec: GroupDef[] = [
 ];
 
 export const enumRegistry: Record<string, (string | number)[]> = {
+  language: ["en", "ja"],
   chain: [
     "BSC",
     "ETHEREUM",
@@ -2135,6 +2169,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "WORLD",
     "PLASMA",
     "HYPEREVM",
+    "ROBINHOOD",
     "SOLANA",
     "SEI",
     "DYMENSION",
@@ -2246,6 +2281,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "cryptocom",
     "decurret-store",
     "deepcoin",
+    "digitalsurge",
     "deribit",
     "ftx",
     "ftx-japan",
@@ -2287,6 +2323,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "margin_repays_isolated",
     "margin_trade_cross",
     "margin_trade_isolated",
+    "pay",
     "rebate_commissions",
     "rebate_referrals",
     "simple_earn_flexible_realtime_rewards",
@@ -2297,6 +2334,8 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "referral_rewards_referrer",
     "staking_rewards_history",
     "futures_pnl_fund_flow",
+    "jpy_deposits",
+    "jpy_withdrawals",
     "margin_trades",
     "lending",
     "spot_tax_records",
@@ -2329,7 +2368,10 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "fee_charges",
     "affiliate_payments",
     "referral_payments",
+    "fiat_deposits",
+    "fiat_withdrawals",
     "referral_trade_commissions",
+    "transactions",
     "swaps",
     "borrowing",
     "lt_creations",
@@ -2343,7 +2385,6 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "transfer",
     "withdrawal",
     "bonus_and_staking",
-    "transactions",
     "margin_borrow_interests",
     "clawbacks",
     "funding_futures",
@@ -2403,6 +2444,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "world",
     "plasma",
     "hyperevm",
+    "robinhood",
     "solana",
     "sei",
     "dymension",
@@ -2441,6 +2483,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "cryptocom",
     "decurret-store",
     "deepcoin",
+    "digitalsurge",
     "deribit",
     "ftx",
     "ftx-japan",
@@ -2483,6 +2526,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "margin_repays_isolated",
     "margin_trade_cross",
     "margin_trade_isolated",
+    "pay",
     "rebate_commissions",
     "rebate_referrals",
     "simple_earn_flexible_realtime_rewards",
@@ -2493,6 +2537,8 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "referral_rewards_referrer",
     "staking_rewards_history",
     "futures_pnl_fund_flow",
+    "jpy_deposits",
+    "jpy_withdrawals",
     "margin_trades",
     "lending",
     "spot_tax_records",
@@ -2525,7 +2571,10 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "fee_charges",
     "affiliate_payments",
     "referral_payments",
+    "fiat_deposits",
+    "fiat_withdrawals",
     "referral_trade_commissions",
+    "transactions",
     "swaps",
     "borrowing",
     "lt_creations",
@@ -2539,7 +2588,6 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "transfer",
     "withdrawal",
     "bonus_and_staking",
-    "transactions",
     "margin_borrow_interests",
     "clawbacks",
     "funding_futures",
@@ -2597,6 +2645,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "world",
     "plasma",
     "hyperevm",
+    "robinhood",
     "solana",
     "sei",
     "dymension",
@@ -2635,6 +2684,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "cryptocom",
     "decurret-store",
     "deepcoin",
+    "digitalsurge",
     "deribit",
     "ftx",
     "ftx-japan",
@@ -2692,6 +2742,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "world",
     "plasma",
     "hyperevm",
+    "robinhood",
     "solana",
     "sei",
     "dymension",
@@ -3322,7 +3373,6 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "Zulu"
   ],
   include: ["marketcap", "tokenAddresses"],
-  language: ["en", "ja"],
   "corporate-mark-to-market-method": ["reversal", "cutoff"],
   "cost-basis-method": [
     "FIFO",
@@ -3335,6 +3385,8 @@ export const enumRegistry: Record<string, (string | number)[]> = {
   "defi-translator": ["CONFIRM", "DIFFERENTIAL"],
   "fiscal-year-end-month": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 45],
   "fx-cost-basis-method": ["FIFO", "LIFO", "HIFO"],
+  "negative-balance-handling": ["IGNORE", "WARN", "ERROR"],
+  "locking-fiscal-month": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
   "onboarding-status": [
     "ledger-settings",
     "starting-balance",
@@ -3360,6 +3412,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "MARGINLOSS",
     "MINING",
     "PAY",
+    "REBRAND",
     "RECOVER",
     "REDUCE",
     "RETURN",
@@ -3425,6 +3478,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "binance.C2C",
     "bingx.Trades",
     "bingx.PerpetualFutures",
+    "bingx.PerpetualFuturesStatement",
     "bingx.StandardFutures",
     "bingx.DepositsWithdrawals",
     "bitbuy.Trades",
@@ -3435,6 +3489,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "bitbank.JpyDeposits",
     "bitbank.Store",
     "bitbank.Margin",
+    "bitbank.Lending",
     "bitcastle.Trades",
     "bitfinex.Trades",
     "bitfinex.Lending",
@@ -3449,7 +3504,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "bitget.FuturesUSDT",
     "bitget.CrossMargin",
     "bitget.Margin",
-    "bitget.Transfers",
+    "bitget.Onchain",
     "bitlending.Lending",
     "bitmart.Futures",
     "bitmart.Trades",
@@ -3457,6 +3512,8 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "bitmex.Wallet",
     "bitpoint.Trades",
     "bitpoint.Leverage",
+    "bitpoint.Cashflow",
+    "bitpoint.TradesNew",
     "bitrue.Benefits",
     "bitrue.Deposits",
     "bitrue.Trades",
@@ -3470,6 +3527,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "bitz.Trades",
     "bkex.Spot",
     "bkex.Contract",
+    "bkex.Fund",
     "blockfi.Trades",
     "btcbox.Trades",
     "btcbox.easytrade",
@@ -3486,8 +3544,10 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "bybit.UsdcOptions",
     "bybit.UsdtOptions",
     "bybit.WalletFlow",
+    "bybit.LendingAccrual",
     "c0ban.Buys",
     "c0ban.Trades",
+    "caleb-and-brown.Trades",
     "cardano-pooltool.Staking",
     "changelly.Trades",
     "chocoin.Lending",
@@ -3501,6 +3561,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "coincheck.StandardAPICompatible",
     "coincheck.Margin",
     "coincheck.Staking",
+    "coincheck.Otc",
     "coindcx.Insta",
     "coindcx.Trades",
     "coindcx.FuturesInrM",
@@ -3567,6 +3628,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "ftx-earn.Earn",
     "ftx-japan.Borrow",
     "ftx-japan.Deposits",
+    "ftx-japan.Earn",
     "ftx-japan.Funds",
     "ftx-japan.Lending",
     "ftx-japan.RebateReferrals",
@@ -3582,6 +3644,8 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "gateio.TradesBatchData",
     "gateio.PilotTrading",
     "gateio.Withdrawals",
+    "gateio.Deposits",
+    "gateio.AccountBook",
     "ginco.Wallet",
     "gmo.Pre2017Trades",
     "gmo.Trades",
@@ -3589,6 +3653,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "gmo.CryptoDepositsWithdrawals",
     "gmo.CashDepositsWithdrawals",
     "globiance.Trades",
+    "gtax.Common",
     "hashhub-lending.Lending",
     "hitbtc.Trades",
     "hitbtc.DepositsWithdrawals",
@@ -3596,6 +3661,8 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "htx.TradesNew",
     "htx.Trades",
     "htx.FuturesUSDT",
+    "htx.Movements",
+    "hyperlending.Lending",
     "hyperliquid.Trades",
     "hyperliquid.Funding",
     "inx.Trades",
@@ -3610,6 +3677,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "kucoin.Trades",
     "kucoin.Conversions",
     "kucoin.P2PFiatTrades",
+    "kucoin.Rewards",
     "kucoin.Withdrawals",
     "kucoin.Deposits",
     "kucoin-futures.Transactions",
@@ -3745,10 +3813,11 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "zebpay.Perpetual",
     "zoomex.DerivativeUSDTPerpetual",
     "cex.DepositsWithdrawals",
-    "coincheckotc.All",
     "coinsuper.Deposits",
+    "coinsuper.Trades",
     "coinsuper.Withdrawals",
     "focrex.TradeHistory",
-    "idex.DepositsWithdrawals"
+    "idex.DepositsWithdrawals",
+    "idex.Trades"
   ]
 };

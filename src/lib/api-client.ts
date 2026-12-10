@@ -1,3 +1,4 @@
+import { errors } from "../i18n/cli-errors";
 import { refreshAccessToken } from "./auth-flow";
 import { getConfig, version } from "./config";
 import {
@@ -8,6 +9,7 @@ import {
   NetworkError,
   RateLimitError
 } from "./errors";
+import { t } from "./i18n";
 import { loadTokens, StoredTokens, saveTokens } from "./token-store";
 
 type ApiErrorResponse = {
@@ -42,7 +44,7 @@ function errorCodeFromBody(text: string): string | undefined {
 async function getValidToken(): Promise<string> {
   const tokens = loadTokens();
   if (!tokens) {
-    throw new AuthError("Not logged in. Run `cryptact auth login` first.");
+    throw new AuthError(t(errors, "notLoggedIn"));
   }
 
   const now = Math.floor(Date.now() / 1000);
@@ -52,9 +54,7 @@ async function getValidToken(): Promise<string> {
     try {
       refreshed = await refreshAccessToken(tokens.refresh_token);
     } catch {
-      throw new AuthError(
-        "Session expired and refresh failed. Run `cryptact auth login` to re-authenticate."
-      );
+      throw new AuthError(t(errors, "sessionExpired"));
     }
     // Hydra may omit `id_token` on a refresh response; keep the previous one so
     // the `sub`-derived defaults (`ownUserguid`, enterprise lookup) survive a refresh.
@@ -90,13 +90,22 @@ async function requestOnce<T>(method: string, path: string, body?: unknown): Pro
     });
   } catch (err) {
     throw new NetworkError(
-      `Could not reach the API (${method} ${path}): ${err instanceof Error ? err.message : String(err)}`
+      t(errors, "apiUnreachable", {
+        method,
+        path,
+        detail: err instanceof Error ? err.message : String(err)
+      })
     );
   }
 
   if (!res.ok) {
     const text = await res.text();
-    const message = `API request failed (${res.status} ${method} ${path}): ${text}`;
+    const message = t(errors, "apiRequestFailed", {
+      status: res.status,
+      method,
+      path,
+      detail: text
+    });
     // 401 only: the session is bad and `auth login` fixes it. A 403 means the
     // account lacks permission — re-logging in changes nothing, so it stays an
     // ApiError.
@@ -116,11 +125,11 @@ async function requestOnce<T>(method: string, path: string, body?: unknown): Pro
   } catch {
     // Proxy error page or empty body — not an API response. NetworkError, not
     // ApiError: isRetryable() gates on `status >= 500`, so a 2xx ApiError never retries.
-    throw new NetworkError(`API returned a non-JSON body (${res.status} ${method} ${path})`);
+    throw new NetworkError(t(errors, "apiNonJsonBody", { status: res.status, method, path }));
   }
   if (isApiError(data)) {
     const errCode = data.error?.code || "UNKNOWN";
-    throw new ApiError(`API error: ${errCode}`, res.status);
+    throw new ApiError(t(errors, "apiErrorCode", { code: errCode }), res.status);
   }
 
   return data as T;
