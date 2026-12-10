@@ -598,6 +598,19 @@ cryptact portfolio history --body '{"aggregateType":"global-pnl"}'
 - `global-pnl` — Overall profit/loss summary
 - `global` — Single-asset history; additionally requires `instrumentId`, `from`, `to`
 
+A response holds at most 50,000 rows. A longer history is cut after the earliest 50,000 and flagged
+`"truncated": true`; narrow `from`/`to` to read the rest.
+
+### `portfolio status`
+
+Show whether the portfolio history is generated (`INITIAL`, `QUEUED`, `RUNNING`,
+`RUNNING_INVALIDATED`, `DONE` or `ERROR`) and, once `DONE`, the first and last hour with profit/loss
+(`pnlHours`), to pick `from`/`to` for `portfolio history`.
+
+```bash
+cryptact portfolio status
+```
+
 ### Single-asset history
 
 `portfolio history` takes the whole payload as JSON (the route's request schema is a union of

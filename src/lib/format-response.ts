@@ -359,6 +359,12 @@ function stripEnvelope(obj: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(Object.entries(obj).filter(([k]) => k !== "success" && k !== "filter"));
 }
 
+// `truncated` flags a capped array (portfolio-aggregates search) without changing the
+// envelope's shape, so it does not count toward the paged-envelope key limit.
+function envelopeKeyCount(keys: string[]): number {
+  return keys.filter(k => k !== "truncated").length;
+}
+
 /**
  * CSV rendering: arrays of objects become one record per row with the union of
  * scalar keys as columns (no MAX_TABLE_COLUMNS cap — exports want everything);
@@ -376,7 +382,7 @@ function formatCsv(data: unknown): void {
     const obj = stripEnvelope(data as Record<string, unknown>);
     const keys = Object.keys(obj);
     const arrayKeys = keys.filter(k => Array.isArray(obj[k]));
-    if (arrayKeys.length === 1 && keys.length <= 3) {
+    if (arrayKeys.length === 1 && envelopeKeyCount(keys) <= 3) {
       formatCsv(obj[arrayKeys[0]]);
       return;
     }
@@ -449,7 +455,7 @@ export function formatResponse(data: unknown, cmd: Command): void {
     }
 
     // Paged envelope: `{ results: [...], total }` — print metadata then the array.
-    if (arrayKeys.length === 1 && keys.length <= 3) {
+    if (arrayKeys.length === 1 && envelopeKeyCount(keys) <= 3) {
       const arr = obj[arrayKeys[0]] as unknown[];
       const scalarLines: [string, string][] = keys
         .filter(k => isScalar(obj[k]))

@@ -1411,6 +1411,16 @@ export const spec: GroupDef[] = [
             enumRef: "reporting-ccy"
           }
         ]
+      },
+      {
+        name: "status",
+        groupKey: "portfolioAggregatesRoutes",
+        routeKey: "status",
+        method: "POST",
+        path: "/portfolio-aggregates/status",
+        type: "query",
+        needsLedger: true,
+        description: "Show portfolio generation status"
       }
     ]
   },
@@ -3618,7 +3628,6 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "fisco.Trades",
     "fisco.Deposits",
     "fisco.Withdrawals",
-    "fisco.JpyWithdrawals",
     "ftx.Trades",
     "ftx.Funds",
     "ftx.Creation",
