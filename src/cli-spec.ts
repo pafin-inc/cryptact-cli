@@ -236,7 +236,8 @@ export const spec: GroupDef[] = [
           {
             flag: "--chains <json>",
             key: "chains",
-            description: "chains — JSON array (contains enums: cryptact reference show chain)",
+            description:
+              "UPPERCASE chain names to include (e.g. 'ETHEREUM'). — JSON array (contains enums: cryptact reference show chain)",
             required: true,
             type: "json",
             nestedEnumRefs: ["chain"]
@@ -444,7 +445,8 @@ export const spec: GroupDef[] = [
           {
             flag: "--start-time <n>",
             key: "startTime",
-            description: "startTime",
+            description:
+              "Lower bound on the transactions counted, epoch milliseconds (e.g. 1735689600000).",
             required: false,
             type: "number"
           },
@@ -452,7 +454,7 @@ export const spec: GroupDef[] = [
             flag: "--chain-family <chain-family>",
             key: "chainFamily",
             description:
-              'chainFamily (one of: "EVM", "SOLANA", "COSMOS", "BITCOIN", "CARDANO", "SUI")',
+              'Chain family to report on. Defaults to EVM. (one of: "EVM", "SOLANA", "COSMOS", "BITCOIN", "CARDANO", "SUI")',
             required: false,
             type: "string",
             enumRef: "chain-family"
@@ -479,7 +481,7 @@ export const spec: GroupDef[] = [
             flag: "--exchange <exchange>",
             key: "exchange",
             description:
-              "Exchange identifier (e.g. 'binance', 'bitflyer'). Must be API-capable. (49 values — see: cryptact reference show api_exchange)",
+              "Exchange identifier (e.g. 'binance', 'bitflyer'). Must be API-capable. (50 values — see: cryptact reference show api_exchange)",
             required: true,
             type: "string",
             enumRef: "api_exchange"
@@ -520,28 +522,29 @@ export const spec: GroupDef[] = [
           {
             flag: "--filter.file-id <n>",
             key: "filter.fileId",
-            description: "filter.fileId",
+            description: "Numeric ID of one upload.",
             required: false,
             type: "number"
           },
           {
             flag: "--filter.ledger-id <ledger-id>",
             key: "filter.ledgerId",
-            description: "filter.ledgerId",
+            description: "Ledger the files were uploaded to.",
             required: false,
             type: "string"
           },
           {
             flag: "--filter.exchange-file-ids <json>",
             key: "filter.exchangeFileIds",
-            description: "filter.exchangeFileIds — JSON array",
+            description:
+              "Exchange file format IDs to match (any of), e.g. ['bitflyer.All', 'coincheck.Standard']. — JSON array",
             required: false,
             type: "json"
           },
           {
             flag: "--filter.state <state>",
             key: "filter.state",
-            description: 'filter.state (one of: "QUEUED", "STARTED", "DONE", "ERROR")',
+            description: 'Upload processing state. (one of: "QUEUED", "STARTED", "DONE", "ERROR")',
             required: false,
             type: "string",
             enumRef: "state"
@@ -597,7 +600,7 @@ export const spec: GroupDef[] = [
             flag: "--exchange <exchange>",
             key: "exchange",
             description:
-              "Exchange identifier (e.g. 'binance'). Must be API-capable (49 values — see: cryptact reference show api_exchange)",
+              "Exchange identifier (e.g. 'binance'). Must be API-capable (50 values — see: cryptact reference show api_exchange)",
             required: true,
             type: "string",
             enumRef: "api_exchange"
@@ -681,7 +684,7 @@ export const spec: GroupDef[] = [
           {
             flag: "--exchange <exchange>",
             key: "exchange",
-            description: "exchange (49 values — see: cryptact reference show api_exchange)",
+            description: "exchange (50 values — see: cryptact reference show api_exchange)",
             required: true,
             type: "string",
             enumRef: "api_exchange"
@@ -708,7 +711,7 @@ export const spec: GroupDef[] = [
           {
             flag: "--exchange <exchange>",
             key: "exchange",
-            description: "exchange",
+            description: "Exchange ID (e.g. 'binance'). Omit for every exchange.",
             required: false,
             type: "string"
           }
@@ -737,7 +740,7 @@ export const spec: GroupDef[] = [
             flag: "--exchange-id <exchange-id>",
             key: "exchangeId",
             description:
-              "Exchange identifier: a CEX exchange ID (e.g. 'binance'), a DeFi chain ID (e.g. 'ethereum'), the literal 'defi' for all chains, or a chain family ('EVM' | 'SOLANA' | 'COSMOS' | 'BITCOIN' | 'SUI'). Omit to sync every connected exchange. (103 values — see: cryptact reference show exchange-id)",
+              "Exchange identifier: a CEX exchange ID (e.g. 'binance'), a DeFi chain ID (e.g. 'ethereum'), the literal 'defi' for all chains, or a chain family ('EVM' | 'SOLANA' | 'COSMOS' | 'BITCOIN' | 'SUI'). Omit to sync every connected exchange. (104 values — see: cryptact reference show exchange-id)",
             required: false,
             type: "string",
             enumRef: "exchange-id"
@@ -887,7 +890,6 @@ export const spec: GroupDef[] = [
   {
     name: "ledger",
     description: "Ledger processing",
-    aliases: ["ledger-download"],
     commands: [
       {
         name: "accessible",
@@ -1177,6 +1179,15 @@ export const spec: GroupDef[] = [
             required: false,
             type: "number",
             nullable: true
+          },
+          {
+            flag: "--ledger.unidentified-transfers-classification <unidentified-transfers-classification>",
+            key: "ledger.unidentifiedTransfersClassification",
+            description:
+              'ledger.unidentifiedTransfersClassification (one of: "BONUS_SELL", "CONFIRM")',
+            required: false,
+            type: "string",
+            enumRef: "unidentified-transfers-classification"
           },
           {
             flag: "--ledger.locking-fiscal-year <n>",
@@ -1876,40 +1887,39 @@ export const spec: GroupDef[] = [
             flag: "--filter.action <json>",
             key: "filter.action",
             description:
-              "filter.action — JSON array (contains enums: cryptact reference show transaction_action)",
+              "Actions to match; [] = any. — JSON array (contains enums: cryptact reference show transaction_action)",
             required: false,
             type: "json",
-            nestedEnumRefs: ["transaction_action"],
-            ensureArray: true
+            nestedEnumRefs: ["transaction_action"]
           },
           {
             flag: "--filter.fee-currency <json>",
             key: "filter.feeCurrency",
-            description: "filter.feeCurrency — JSON array",
+            description: "Fee currency symbols to match; [] = any. — JSON array",
             required: false,
-            type: "json",
-            ensureArray: true
+            type: "json"
           },
           {
             flag: "--filter.feedback-numeric-code <json>",
             key: "filter.feedbackNumericCode",
-            description: "filter.feedbackNumericCode — JSON array",
+            description:
+              "Rows carrying any of these feedback codes. Ignored when hasError is set. — JSON array",
             required: false,
             type: "json"
           },
           {
             flag: "--filter.from <from>",
             key: "filter.from",
-            description: 'filter.from — accepts "null"',
+            description:
+              'Earliest timestamp, inclusive (ISO date or date-time); null = no bound. — accepts "null"',
             required: false,
             type: "string",
-            sendNull: true,
             nullable: true
           },
           {
             flag: "--filter.from-process-order <n>",
             key: "filter.fromProcessOrder",
-            description: 'filter.fromProcessOrder — accepts "null"',
+            description: 'Lowest processing-order position, inclusive. — accepts "null"',
             required: false,
             type: "number",
             nullable: true
@@ -1917,7 +1927,7 @@ export const spec: GroupDef[] = [
           {
             flag: "--filter.has-error <true|false>",
             key: "filter.hasError",
-            description: "filter.hasError",
+            description: "true = only rows with an error, false = only rows without one.",
             required: false,
             type: "boolean"
           },
@@ -1933,7 +1943,7 @@ export const spec: GroupDef[] = [
           {
             flag: "--filter.limit <n>",
             key: "filter.limit",
-            description: 'filter.limit — accepts "null"',
+            description: 'Page size. — accepts "null"',
             required: false,
             type: "number",
             nullable: true
@@ -1942,32 +1952,31 @@ export const spec: GroupDef[] = [
             flag: "--filter.order-by <json>",
             key: "filter.orderBy",
             description:
-              "filter.orderBy — JSON array (contains enums: cryptact reference show column, cryptact reference show sort-order)",
+              "Sort keys, applied in order. Omitted = newest first (ts DESC). — JSON array (contains enums: cryptact reference show column, cryptact reference show sort-order)",
             required: false,
             type: "json",
-            nestedEnumRefs: ["column", "sort-order"],
-            ensureArray: true
+            nestedEnumRefs: ["column", "sort-order"]
           },
           {
             flag: "--filter.pair <json>",
             key: "filter.pair",
-            description: "filter.pair — JSON array",
+            description: "Pairs to match, as in each row's `pair` value; [] = any. — JSON array",
             required: false,
-            type: "json",
-            ensureArray: true
+            type: "json"
           },
           {
             flag: "--filter.source <json>",
             key: "filter.source",
-            description: "filter.source — JSON array",
+            description:
+              "Source labels, matched exactly against each row's `src` value; [] = any. — JSON array",
             required: false,
-            type: "json",
-            ensureArray: true
+            type: "json"
           },
           {
             flag: "--filter.source-mode <source-mode>",
             key: "filter.sourceMode",
-            description: 'filter.sourceMode (one of: "include", "exclude")',
+            description:
+              'include (default) keeps only the listed sources; exclude hides them. (one of: "include", "exclude")',
             required: false,
             type: "string",
             enumRef: "source-mode"
@@ -1975,16 +1984,16 @@ export const spec: GroupDef[] = [
           {
             flag: "--filter.to <to>",
             key: "filter.to",
-            description: 'filter.to — accepts "null"',
+            description:
+              'Latest timestamp, inclusive (ISO date or date-time). A date-only value means 00:00 of that day: pass a date-time to include the whole day. null = no bound. — accepts "null"',
             required: false,
             type: "string",
-            sendNull: true,
             nullable: true
           },
           {
             flag: "--filter.to-process-order <n>",
             key: "filter.toProcessOrder",
-            description: 'filter.toProcessOrder — accepts "null"',
+            description: 'Processing-order position upper bound, exclusive. — accepts "null"',
             required: false,
             type: "number",
             nullable: true
@@ -1993,7 +2002,7 @@ export const spec: GroupDef[] = [
             flag: "--filter <json>",
             key: "filter",
             description:
-              "Search criteria. Arrays (source/action/pair/feeCurrency) must be present — use [] for 'any'. sourceMode 'include' (default) keeps only the listed sources, 'exclude' hides them. from/to: ISO date or null. orderBy: e.g. [{column:'ts',order:'DESC'}]. — JSON object (alternative to the dot-path flags above)",
+              "Search criteria. Only ledgerId is required: omitted source/action/pair/feeCurrency match any value, omitted from/to set no bound, and orderBy defaults to newest first ([{column:'ts',order:'DESC'}]). sourceMode 'include' (default) keeps only the listed sources, 'exclude' hides them. from/to: ISO date or null. — JSON object (alternative to the dot-path flags above)",
             required: false,
             type: "json",
             ensureObject: true
@@ -2384,6 +2393,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "bitstamp",
     "bittrex",
     "bittrade",
+    "bitunix",
     "btcc",
     "btcmarkets",
     "btse",
@@ -2473,6 +2483,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "futures",
     "orders",
     "store",
+    "tax_records",
     "convert",
     "convert_small_balances_funding_account",
     "derivative_inverse_futures",
@@ -2591,6 +2602,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "bitstamp",
     "bittrex",
     "bittrade",
+    "bitunix",
     "btcc",
     "btcmarkets",
     "btse",
@@ -2681,6 +2693,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "futures",
     "orders",
     "store",
+    "tax_records",
     "convert",
     "convert_small_balances_funding_account",
     "derivative_inverse_futures",
@@ -2797,6 +2810,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "bitstamp",
     "bittrex",
     "bittrade",
+    "bitunix",
     "btcc",
     "btcmarkets",
     "btse",
@@ -3515,6 +3529,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
   "fiscal-year-end-month": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 45],
   "fx-cost-basis-method": ["FIFO", "LIFO", "HIFO"],
   "negative-balance-handling": ["IGNORE", "WARN", "ERROR"],
+  "unidentified-transfers-classification": ["BONUS_SELL", "CONFIRM"],
   "locking-fiscal-month": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
   "onboarding-status": [
     "ledger-settings",
@@ -3605,10 +3620,10 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "binance.BotTrading",
     "binance.C2C",
     "bingx.Trades",
-    "bingx.PerpetualFutures",
-    "bingx.PerpetualFuturesStatement",
     "bingx.StandardFutures",
     "bingx.DepositsWithdrawals",
+    "bingx.UsdmFuturesStatement",
+    "bingx.CoinmFuturesStatement",
     "bitbuy.Trades",
     "bitbank.Trades",
     "bitbank.Withdrawals",
@@ -3673,6 +3688,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "bybit.DerivativeUSDTPerpetual",
     "bybit.DerivativeUSDCPerpetual",
     "bybit.DerivativeUTA",
+    "bybit.SpotUTA",
     "bybit.UsdcOptions",
     "bybit.UsdtOptions",
     "bybit.WalletFlow",
@@ -3828,6 +3844,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "mexc.Trades",
     "mexc.Futures",
     "mexc.FundingHistory",
+    "mexc.SpotAccountStatement",
     "mexc.Withdrawals",
     "mexc.Deposits",
     "midex.Trades",

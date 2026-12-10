@@ -198,11 +198,11 @@ View and manage individual cryptocurrency transactions.
 
 ### `transaction search`
 
-Find transactions matching your criteria. Filters are passed as `--filter.*` dot-path flags (or one `--filter <json>` object); array-valued filters take JSON arrays.
+Find transactions matching your criteria. Filters are passed as `--filter.*` dot-path flags (or one `--filter <json>` object); array-valued filters take JSON arrays. Without filters it returns the latest 20 transactions, newest first.
 
 ```bash
-# Show recent transactions
-cryptact transaction search --filter.limit 20
+# Show the latest 20 transactions, newest first
+cryptact transaction search
 
 # Find all Binance transactions
 cryptact transaction search --filter.source '["binance"]'
