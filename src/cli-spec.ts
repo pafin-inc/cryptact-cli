@@ -479,7 +479,7 @@ export const spec: GroupDef[] = [
             flag: "--exchange <exchange>",
             key: "exchange",
             description:
-              "Exchange identifier (e.g. 'binance', 'bitflyer'). Must be API-capable. (48 values — see: cryptact reference show api_exchange)",
+              "Exchange identifier (e.g. 'binance', 'bitflyer'). Must be API-capable. (49 values — see: cryptact reference show api_exchange)",
             required: true,
             type: "string",
             enumRef: "api_exchange"
@@ -597,7 +597,7 @@ export const spec: GroupDef[] = [
             flag: "--exchange <exchange>",
             key: "exchange",
             description:
-              "Exchange identifier (e.g. 'binance'). Must be API-capable (48 values — see: cryptact reference show api_exchange)",
+              "Exchange identifier (e.g. 'binance'). Must be API-capable (49 values — see: cryptact reference show api_exchange)",
             required: true,
             type: "string",
             enumRef: "api_exchange"
@@ -681,7 +681,7 @@ export const spec: GroupDef[] = [
           {
             flag: "--exchange <exchange>",
             key: "exchange",
-            description: "exchange (48 values — see: cryptact reference show api_exchange)",
+            description: "exchange (49 values — see: cryptact reference show api_exchange)",
             required: true,
             type: "string",
             enumRef: "api_exchange"
@@ -737,7 +737,7 @@ export const spec: GroupDef[] = [
             flag: "--exchange-id <exchange-id>",
             key: "exchangeId",
             description:
-              "Exchange identifier: a CEX exchange ID (e.g. 'binance'), a DeFi chain ID (e.g. 'ethereum'), the literal 'defi' for all chains, or a chain family ('EVM' | 'SOLANA' | 'COSMOS' | 'BITCOIN' | 'SUI'). Omit to sync every connected exchange. (102 values — see: cryptact reference show exchange-id)",
+              "Exchange identifier: a CEX exchange ID (e.g. 'binance'), a DeFi chain ID (e.g. 'ethereum'), the literal 'defi' for all chains, or a chain family ('EVM' | 'SOLANA' | 'COSMOS' | 'BITCOIN' | 'SUI'). Omit to sync every connected exchange. (103 values — see: cryptact reference show exchange-id)",
             required: false,
             type: "string",
             enumRef: "exchange-id"
@@ -1909,28 +1909,34 @@ export const spec: GroupDef[] = [
       {
         name: "show",
         groupKey: "transactionRoutes",
-        routeKey: "getDetail",
+        routeKey: "getProcessedDetail",
         method: "POST",
-        path: "/transaction/:transactionId",
+        path: "/transaction/:transactionId/processed",
         type: "query",
         needsLedger: true,
-        description: "Show a single transaction",
+        description: "Show a single transaction as calculated by the ledger",
         arguments: [
           {
             name: "transactionId",
             description: "transactionId (path parameter)",
             required: true
           }
-        ],
-        options: [
+        ]
+      },
+      {
+        name: "show-unprocessed",
+        groupKey: "transactionRoutes",
+        routeKey: "getUnprocessedDetail",
+        method: "POST",
+        path: "/transaction/:transactionId/unprocessed",
+        type: "query",
+        needsLedger: true,
+        description: "Show a single transaction as imported, before ledger calculation",
+        arguments: [
           {
-            flag: "--transaction-type <transaction-type>",
-            key: "transactionType",
-            description:
-              "'unprocessed' for raw imports, 'processed' for calculated results. (one of: \"unprocessed\", \"processed\")",
-            required: false,
-            type: "string",
-            enumRef: "transaction-type"
+            name: "transactionId",
+            description: "transactionId (path parameter)",
+            required: true
           }
         ]
       },
@@ -2263,6 +2269,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
   ],
   api_exchange: [
     "ascendex",
+    "backpack",
     "binance",
     "binance-us",
     "bingx",
@@ -2314,6 +2321,12 @@ export const enumRegistry: Record<string, (string | number)[]> = {
   exchange_api_endpoint: [
     "trades",
     "deposits_withdrawals",
+    "convert_dust",
+    "deposits",
+    "interests",
+    "perp_futures",
+    "rfq_trades",
+    "withdrawals",
     "bnb_conversions",
     "conversions",
     "convert_transfer",
@@ -2337,9 +2350,6 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "rebate_commissions",
     "rebate_referrals",
     "simple_earn_flexible_realtime_rewards",
-    "withdrawals",
-    "deposits",
-    "convert_dust",
     "referral_rewards_referee",
     "referral_rewards_referrer",
     "staking_rewards_history",
@@ -2371,7 +2381,6 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "usdt_options",
     "advanced_trades",
     "buys",
-    "interests",
     "rewards",
     "sells",
     "sends",
@@ -2390,7 +2399,6 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "lt_redemptions",
     "staking",
     "spot_account_book",
-    "perp_futures",
     "deposit",
     "spend",
     "transfer",
@@ -2466,6 +2474,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
   ],
   exchange: [
     "ascendex",
+    "backpack",
     "binance",
     "binance-us",
     "bingx",
@@ -2518,6 +2527,12 @@ export const enumRegistry: Record<string, (string | number)[]> = {
   endpoint: [
     "trades",
     "deposits_withdrawals",
+    "convert_dust",
+    "deposits",
+    "interests",
+    "perp_futures",
+    "rfq_trades",
+    "withdrawals",
     "bnb_conversions",
     "conversions",
     "convert_transfer",
@@ -2541,9 +2556,6 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "rebate_commissions",
     "rebate_referrals",
     "simple_earn_flexible_realtime_rewards",
-    "withdrawals",
-    "deposits",
-    "convert_dust",
     "referral_rewards_referee",
     "referral_rewards_referrer",
     "staking_rewards_history",
@@ -2575,7 +2587,6 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "usdt_options",
     "advanced_trades",
     "buys",
-    "interests",
     "rewards",
     "sells",
     "sends",
@@ -2594,7 +2605,6 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "lt_redemptions",
     "staking",
     "spot_account_book",
-    "perp_futures",
     "deposit",
     "spend",
     "transfer",
@@ -2668,6 +2678,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
   ],
   "exchange-id": [
     "ascendex",
+    "backpack",
     "binance",
     "binance-us",
     "bingx",
@@ -3405,7 +3416,6 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "completed-assistant",
     "completed-balance"
   ],
-  "transaction-type": ["unprocessed", "processed"],
   transaction_action: [
     "BONUS",
     "BORROW",

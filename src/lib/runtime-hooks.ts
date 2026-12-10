@@ -210,6 +210,49 @@ interface InstrumentsListAs {
   fxNames?: Record<string, Record<string, string>>;
 }
 
+const printTransactionDetail: RuntimeHook["print"] = (data, ctx) => {
+  if (getOutputFormat(ctx.cmd) !== "table") return formatResponse(data, ctx.cmd);
+  const d = data as { ledgerId?: string; transactionId?: string; detail?: TransactionAs };
+  const t = d.detail;
+  if (!t) return printJson(data);
+
+  printKeyValue([
+    ["Ledger ID", fmt.id(d.ledgerId ?? "-")],
+    ["Transaction ID", fmt.id(d.transactionId ?? t.uuid)],
+    ["Date", fmt.datetime(t.ts, "datetime")],
+    ["Action", fmt.action(t.act)],
+    ["Base", t.bc],
+    ["Counter", t.cc],
+    ["Pair", fmt.pair(t.pair)],
+    ["Volume", fmt.value(t.vol)],
+    ["Price", fmt.value(t.prc)],
+    ["Fee", `${fmt.value(t.fee)} ${t.fc}`],
+    ["Source", t.src],
+    ["Comment", t.comment || "-"]
+  ]);
+
+  // Everything not shown above (cryptic engine fields, PL, feedback)
+  const {
+    uuid: _uuid,
+    ts: _ts,
+    act: _act,
+    pair: _pair,
+    bc: _bc,
+    cc: _cc,
+    vol: _vol,
+    prc: _prc,
+    fee: _fee,
+    fc: _fc,
+    src: _src,
+    comment: _comment,
+    ...rest
+  } = t;
+  if (Object.keys(rest).length > 0) {
+    log(`\n${sectionTitle("Details")}\n`);
+    printHuman(rest);
+  }
+};
+
 const hooks: Record<string, RuntimeHook> = {
   [hookKey("instrumentsRoutes", "listCryptoFx")]: {
     print: (data, ctx) => {
@@ -248,56 +291,8 @@ const hooks: Record<string, RuntimeHook> = {
       if (d.total !== undefined) log(`\nTotal: ${d.total}`);
     }
   },
-  [hookKey("transactionRoutes", "getDetail")]: {
-    print: (data, ctx) => {
-      if (getOutputFormat(ctx.cmd) !== "table") return formatResponse(data, ctx.cmd);
-      const d = data as {
-        ledgerId?: string;
-        transactionId?: string;
-        transactionType?: string;
-        detail?: TransactionAs;
-      };
-      const t = d.detail;
-      if (!t) return printJson(data);
-
-      printKeyValue([
-        ["Ledger ID", fmt.id(d.ledgerId ?? "-")],
-        ["Transaction ID", fmt.id(d.transactionId ?? t.uuid)],
-        ["Transaction Type", d.transactionType ?? "-"],
-        ["Date", fmt.datetime(t.ts, "datetime")],
-        ["Action", fmt.action(t.act)],
-        ["Base", t.bc],
-        ["Counter", t.cc],
-        ["Pair", fmt.pair(t.pair)],
-        ["Volume", fmt.value(t.vol)],
-        ["Price", fmt.value(t.prc)],
-        ["Fee", `${fmt.value(t.fee)} ${t.fc}`],
-        ["Source", t.src],
-        ["Comment", t.comment || "-"]
-      ]);
-
-      // Everything not shown above (cryptic engine fields, PL, feedback)
-      const {
-        uuid: _uuid,
-        ts: _ts,
-        act: _act,
-        pair: _pair,
-        bc: _bc,
-        cc: _cc,
-        vol: _vol,
-        prc: _prc,
-        fee: _fee,
-        fc: _fc,
-        src: _src,
-        comment: _comment,
-        ...rest
-      } = t;
-      if (Object.keys(rest).length > 0) {
-        log(`\n${sectionTitle("Details")}\n`);
-        printHuman(rest);
-      }
-    }
-  },
+  [hookKey("transactionRoutes", "getProcessedDetail")]: { print: printTransactionDetail },
+  [hookKey("transactionRoutes", "getUnprocessedDetail")]: { print: printTransactionDetail },
   [hookKey("ledgerRoutes", "summary")]: {
     print: (data, ctx) => {
       if (getOutputFormat(ctx.cmd) !== "table") return formatResponse(data, ctx.cmd);

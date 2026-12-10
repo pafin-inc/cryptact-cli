@@ -227,10 +227,18 @@ cryptact transaction search --filter.source '["binance"]' --all
 
 ### `transaction show`
 
-View details of a specific transaction. `--transaction-type` selects `unprocessed` (raw imports) or `processed` (calculated results); it defaults to `processed`.
+View a transaction as calculated by the ledger (processed: reporting-currency prices, cost basis, P&L).
 
 ```bash
-cryptact transaction show <transactionId> --transaction-type processed
+cryptact transaction show <transactionId>
+```
+
+### `transaction show-unprocessed`
+
+View a transaction as imported, before ledger calculation (the raw row that `transaction edit` expects).
+
+```bash
+cryptact transaction show-unprocessed <transactionId>
 ```
 
 ### `transaction edit`
@@ -245,7 +253,7 @@ Read the **unprocessed** row, not the processed one: the processed row carries l
 `vol`/`prc`/`fee`, and writing those back corrupts the raw data.
 
 ```bash
-cryptact transaction show <transactionId> --transaction-type unprocessed --json \
+cryptact transaction show-unprocessed <transactionId> --json \
   | jq '.detail | .comment = "Manual correction"' > tx.json
 cryptact transaction edit <transactionId> --transaction "$(cat tx.json)"
 ```
@@ -280,7 +288,7 @@ Exclude a transaction from tax calculations (without deleting it). Takes the tra
 
 ```bash
 # Look up the transaction's ts first
-cryptact transaction show <transactionId> --transaction-type processed
+cryptact transaction show <transactionId>
 
 # Exclude a transaction
 cryptact transaction exclude <transactionId> exclude --transaction.ts <ts>
