@@ -412,7 +412,7 @@ cryptact exchange key-update \
 
 ### `exchange sync`
 
-Start importing data from an exchange. `--exchange-id` takes a CEX exchange ID (e.g. `binance`), a DeFi chain ID (e.g. `ethereum`), the literal `defi` for all chains, or a chain family (`EVM`, `SOLANA`, ...). Omit it to sync every connected exchange.
+Start importing data from an exchange. `--exchange-id` takes a CEX exchange ID (e.g. `binance`), a DeFi chain ID (e.g. `ethereum`), the literal `defi` for all chains, or a chain family (`EVM`, `SOLANA`, ...). Omit it to sync every connected exchange. To sync several DeFi chains in one job, pass them as a JSON array to `--chains` instead of `--exchange-id` (it takes no `--sub-account` or `--endpoint`); deprecated chains, and chains not available to your account, are skipped.
 
 ```bash
 # Sync every connected exchange
@@ -423,6 +423,9 @@ cryptact exchange sync --exchange-id binance
 
 # Sync only a specific data type
 cryptact exchange sync --exchange-id binance --endpoint trades
+
+# Sync exactly these DeFi chains, in one job
+cryptact exchange sync --chains '["ethereum","base"]'
 ```
 
 ### `exchange sync-status`
@@ -573,6 +576,9 @@ Wallet sync runs through the `exchange` group — pass the chain (or `defi` for 
 ```bash
 # Start importing transactions from your Ethereum wallets
 cryptact exchange sync --exchange-id ethereum
+
+# Import Ethereum and Base wallets together, in one job
+cryptact exchange sync --chains '["ethereum","base"]'
 
 # Check the status of import jobs
 cryptact exchange sync-status

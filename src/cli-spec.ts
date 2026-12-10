@@ -743,6 +743,15 @@ export const spec: GroupDef[] = [
             enumRef: "exchange-id"
           },
           {
+            flag: "--chains <json>",
+            key: "chains",
+            description:
+              'DeFi chain IDs to sync together in one job, e.g. ["ethereum", "base"]. Do not combine with exchangeId, subAccount or endpoint. — JSON array (contains enums: cryptact reference show defi_exchange)',
+            required: false,
+            type: "json",
+            nestedEnumRefs: ["defi_exchange"]
+          },
+          {
             flag: "--sub-account <sub-account>",
             key: "subAccount",
             description: "Optional sub-account identifier.",
@@ -3782,6 +3791,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "special-org.CoincheckAccountComplete",
     "special-org.CoincheckHistory",
     "special-org.Gmo",
+    "special-org.Okx",
     "special-org.SbivcTradeAccountComplete",
     "spectrocoin.Trades",
     "stex.Trades",
