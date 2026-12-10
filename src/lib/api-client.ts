@@ -1,6 +1,13 @@
 import { refreshAccessToken } from "./auth-flow";
 import { getConfig, version } from "./config";
-import { ApiError, AuthError, NetworkError, RateLimitError } from "./errors";
+import {
+  ApiError,
+  AuthError,
+  ConsentRequiredError,
+  LEGAL_CONSENT_REQUIRED_CODE,
+  NetworkError,
+  RateLimitError
+} from "./errors";
 import { loadTokens, StoredTokens, saveTokens } from "./token-store";
 
 type ApiErrorResponse = {
@@ -8,8 +15,28 @@ type ApiErrorResponse = {
   error: { code: string; params?: Record<string, unknown> };
 };
 
+function isRecord(data: unknown): data is Record<string, unknown> {
+  return typeof data === "object" && data !== null;
+}
+
 function isApiError(data: unknown): data is ApiErrorResponse {
-  return typeof data === "object" && data !== null && (data as ApiErrorResponse).success === false;
+  return isRecord(data) && data.success === false;
+}
+
+/** Reads `error.code` off a parsed error body, if it has that shape. */
+function errorCodeFromParsed(data: unknown): string | undefined {
+  if (!isRecord(data) || !isRecord(data.error)) return undefined;
+  const code = data.error.code;
+  return typeof code === "string" ? code : undefined;
+}
+
+/** Best-effort read of `error.code` from a raw error body; `undefined` for non-JSON bodies. */
+function errorCodeFromBody(text: string): string | undefined {
+  try {
+    return errorCodeFromParsed(JSON.parse(text));
+  } catch {
+    return undefined;
+  }
 }
 
 async function getValidToken(): Promise<string> {
@@ -75,6 +102,9 @@ async function requestOnce<T>(method: string, path: string, body?: unknown): Pro
     // ApiError.
     if (res.status === 401) throw new AuthError(message);
     if (res.status === 429) throw new RateLimitError(message);
+    if (res.status === 403 && errorCodeFromBody(text) === LEGAL_CONSENT_REQUIRED_CODE) {
+      throw new ConsentRequiredError(res.status);
+    }
     throw new ApiError(message, res.status);
   }
 

@@ -6,9 +6,9 @@
  * Commander, and delegates execution to the default handler pipeline
  * (dispatch → format), with per-command overrides baked into the spec.
  *
- * A small set of non-route commands (auth login/logout/status, customer select,
- * exchange file-upload) are registered as "extras" below — they either are not
- * backed by a single route or need logic the generic dispatcher can't provide.
+ * A small set of non-route commands (auth login/logout/status, exchange
+ * file-upload) are registered as "extras" below — they either are not backed
+ * by a single route or need logic the generic dispatcher can't provide.
  */
 import { Command } from "commander";
 import { type CommandDef, spec } from "./cli-spec";
@@ -21,7 +21,7 @@ import { CliError, ExitCode, exitCodeForError, UsageError } from "./lib/errors";
 import type { ExtraCommand } from "./lib/extras-types";
 import { formatResponse } from "./lib/format-response";
 import { parseFlags, shouldRefuseDestructive } from "./lib/option-parsing";
-import { error, getOutputFormat } from "./lib/output";
+import { error, getOutputFormat, isJsonMode, printErrorJson } from "./lib/output";
 import { resolveLedgerId } from "./lib/resolve-ledger";
 import { getHook } from "./lib/runtime-hooks";
 import { startUpdateCheck, waitForUpdateNotice } from "./lib/update-checker";
@@ -187,17 +187,21 @@ function registerExtraCommand(parent: Command, cmdDef: ExtraCommand): void {
   const hasOptions = (cmdDef.options?.length ?? 0) > 0;
 
   c.action(async (...actionArgs: unknown[]) => {
+    const cmdRef = actionArgs[argNames.length + 1] as Command;
     try {
       const args: Record<string, unknown> = {};
       for (let i = 0; i < argNames.length; i++) args[argNames[i]] = actionArgs[i];
       const options = hasOptions ? (actionArgs[argNames.length] as Record<string, unknown>) : {};
-      const cmdRef = actionArgs[argNames.length + 1] as Command;
       const ledgerId = cmdDef.needsLedger
         ? await resolveLedgerId(lookupParentOption(cmdRef, "customer"))
         : undefined;
       await cmdDef.handler({ options, args, cmd: cmdRef, ledgerId });
     } catch (err) {
-      error(err instanceof Error ? err.message : String(err));
+      if (err instanceof CliError && isJsonMode(cmdRef)) {
+        printErrorJson(err);
+      } else {
+        error(err instanceof Error ? err.message : String(err));
+      }
       process.exitCode = exitCodeForError(err);
     }
   });

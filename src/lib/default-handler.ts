@@ -3,7 +3,7 @@ import type { CommandDef } from "../cli-spec";
 import { dispatch } from "./dispatcher";
 import { CliError, exitCodeForError } from "./errors";
 import { formatResponse } from "./format-response";
-import { error } from "./output";
+import { error, isJsonMode, printErrorJson } from "./output";
 import { getHook, type HookContext } from "./runtime-hooks";
 
 /**
@@ -27,10 +27,14 @@ export async function runCommand(ctx: HookContext): Promise<void> {
       formatResponse(extracted, ctx.cmd);
     }
   } catch (err) {
-    error(err instanceof Error ? err.message : String(err));
-    // Typed CLI errors carry a user-facing message; a stack only helps for bugs.
-    if (!(err instanceof CliError) && err instanceof Error && err.stack) {
-      process.stderr.write(`${err.stack}\n`);
+    if (err instanceof CliError && isJsonMode(ctx.cmd)) {
+      printErrorJson(err);
+    } else {
+      error(err instanceof Error ? err.message : String(err));
+      // Typed CLI errors carry a user-facing message; a stack only helps for bugs.
+      if (!(err instanceof CliError) && err instanceof Error && err.stack) {
+        process.stderr.write(`${err.stack}\n`);
+      }
     }
     // Not process.exit: that truncates piped output past the 64KiB buffer.
     process.exitCode = exitCodeForError(err);

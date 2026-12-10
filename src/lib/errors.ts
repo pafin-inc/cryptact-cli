@@ -17,10 +17,13 @@ export type ExitCodeValue = (typeof ExitCode)[keyof typeof ExitCode];
 
 export class CliError extends Error {
   readonly exitCode: ExitCodeValue;
-  constructor(message: string, exitCode: ExitCodeValue = ExitCode.GENERAL) {
+  /** Machine-readable error code, when the API supplied one. Carried through to `--json` output. */
+  readonly code?: string;
+  constructor(message: string, exitCode: ExitCodeValue = ExitCode.GENERAL, code?: string) {
     super(message);
     this.name = new.target.name;
     this.exitCode = exitCode;
+    this.code = code;
   }
 }
 
@@ -56,9 +59,30 @@ export class NetworkError extends CliError {
 /** The API answered with a non-auth, non-rate-limit error status. */
 export class ApiError extends CliError {
   readonly status: number;
-  constructor(message: string, status: number) {
-    super(message, status === 400 || status === 422 ? ExitCode.BAD_PARAMS : ExitCode.GENERAL);
+  constructor(message: string, status: number, code?: string) {
+    super(message, status === 400 || status === 422 ? ExitCode.BAD_PARAMS : ExitCode.GENERAL, code);
     this.status = status;
+  }
+}
+
+// Mirrors CttApiErrorCode.LegalConsentRequired in
+// packages/common/src/ctt-api-error-code.ts. Not imported from
+// @cryptact/dashboard-common: that package is a devDependency here (used only
+// by the spec generator), and importing it at runtime would break the CLI
+// once published outside the monorepo.
+export const LEGAL_CONSENT_REQUIRED_CODE = "legal-consent-required";
+
+export const LEGAL_CONSENT_REQUIRED_MESSAGE =
+  "Legal consent required: this account must accept the updated Terms of Use " +
+  "and Privacy Policy before it can use the API. Open the cryptact web app, " +
+  "accept them in the welcome dialog, then retry.";
+
+/** 403 with `error.code === "legal-consent-required"`: the account is blocked
+ * until a human accepts the updated Terms of Use / Privacy Policy in the web
+ * or mobile app. Re-logging in or retrying does not clear it. */
+export class ConsentRequiredError extends ApiError {
+  constructor(status: number) {
+    super(LEGAL_CONSENT_REQUIRED_MESSAGE, status, LEGAL_CONSENT_REQUIRED_CODE);
   }
 }
 

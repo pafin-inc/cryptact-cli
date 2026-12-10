@@ -3396,6 +3396,8 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "binance.RepaysIsolatedMargin",
     "binance.Withdrawal",
     "binance.Deposits",
+    "binance.FiatDeposits",
+    "binance.FiatWithdrawals",
     "binance.FuturesTransactionsCoin",
     "binance.FuturesTransactionsUSDT",
     "binance.Subscription",

@@ -1,6 +1,6 @@
 import { Command } from "commander";
 import { ColorName, c, FormatterInput } from "./colors";
-import { UsageError } from "./errors";
+import { CliError, UsageError } from "./errors";
 
 /** Sentinel value the backend returns for masked/hidden numeric fields. */
 const Z3 = "000.000";
@@ -184,6 +184,16 @@ export function success(message: string): void {
 /** Print an error message */
 export function error(message: string): void {
   console.error(c.error(message));
+}
+
+/** Print a `CliError` as structured JSON on stderr, so a script can branch on
+ *  `error.code` instead of parsing prose. Mirrors the API's own error envelope. */
+export function printErrorJson(err: CliError): void {
+  const payload: { success: false; error: { message: string; code?: string } } = {
+    success: false,
+    error: err.code ? { message: err.message, code: err.code } : { message: err.message }
+  };
+  console.error(JSON.stringify(payload, null, 2));
 }
 
 /** Print a warning message */

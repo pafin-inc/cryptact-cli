@@ -7,9 +7,8 @@
  * what happened") declare a hook here.
  *
  * Generator-time overrides — renamed commands, hidden groups, custom flag
- * names, etc. — get baked into the
- * generated `cli-spec.ts`. Runtime hooks (this file) carry only the bits that
- * must execute at command time.
+ * names, etc. — get baked into the generated `cli-spec.ts`. Runtime hooks
+ * (this file) carry only the bits that must execute at command time.
  *
  * Self-contained: depends only on commander types and the generated spec.
  */
