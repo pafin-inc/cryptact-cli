@@ -1777,6 +1777,90 @@ export const spec: GroupDef[] = [
         ]
       },
       {
+        name: "patch",
+        groupKey: "transactionRoutes",
+        routeKey: "patch",
+        method: "POST",
+        path: "/transaction/:transactionId/patch",
+        type: "mutation",
+        needsLedger: true,
+        description: "Change some fields of a transaction; the others keep their stored values",
+        arguments: [
+          {
+            name: "transactionId",
+            description: "transactionId (path parameter)",
+            required: true
+          }
+        ],
+        options: [
+          {
+            flag: "--act <act>",
+            key: "act",
+            description: "act (35 values — see: cryptact reference show transaction_action)",
+            required: false,
+            type: "string",
+            enumRef: "transaction_action"
+          },
+          {
+            flag: "--bc <bc>",
+            key: "bc",
+            description: "Base currency: the asset being transacted.",
+            required: false,
+            type: "string"
+          },
+          {
+            flag: "--cc <cc>",
+            key: "cc",
+            description: "Counter currency: what one unit of `bc` is priced in.",
+            required: false,
+            type: "string"
+          },
+          {
+            flag: "--comment <comment>",
+            key: "comment",
+            description: 'Free-text note, at most 256 characters. — accepts "null"',
+            required: false,
+            type: "string",
+            nullable: true
+          },
+          {
+            flag: "--fc <fc>",
+            key: "fc",
+            description: "Fee currency.",
+            required: false,
+            type: "string"
+          },
+          {
+            flag: "--fee <fee>",
+            key: "fee",
+            description: "Fee amount, expressed in `fc`.",
+            required: false,
+            type: "string"
+          },
+          {
+            flag: "--prc <prc>",
+            key: "prc",
+            description: "Unit price of one `bc`, expressed in `cc`.",
+            required: false,
+            type: "string"
+          },
+          {
+            flag: "--ts <ts>",
+            key: "ts",
+            description: "Timestamp, ISO 8601 (e.g. 2024-01-31T09:00:00Z)",
+            required: false,
+            type: "string"
+          },
+          {
+            flag: "--vol <vol>",
+            key: "vol",
+            description: "Volume: amount of `bc` transacted.",
+            required: false,
+            type: "string"
+          }
+        ]
+      },
+      {
         name: "search",
         groupKey: "transactionRoutes",
         routeKey: "search",
@@ -3588,6 +3672,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "bybit.DerivativeClosedPNL",
     "bybit.DerivativeUSDTPerpetual",
     "bybit.DerivativeUSDCPerpetual",
+    "bybit.DerivativeUTA",
     "bybit.UsdcOptions",
     "bybit.UsdtOptions",
     "bybit.WalletFlow",

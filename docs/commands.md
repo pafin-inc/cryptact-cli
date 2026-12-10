@@ -250,15 +250,29 @@ cryptact transaction show <transactionId>
 
 ### `transaction show-unprocessed`
 
-View a transaction as imported, before ledger calculation (the raw row that `transaction edit` expects).
+View a transaction as imported, before ledger calculation (the raw row that `transaction edit` expects; `transaction patch` needs no read).
 
 ```bash
 cryptact transaction show-unprocessed <transactionId>
 ```
 
+### `transaction patch`
+
+Change one or more fields of a transaction. Pass only the fields you are changing; every other field keeps its stored value, so there is no need to read the row first. At least one field is required. `efi` and `src` cannot be changed, and DeFi transactions cannot be edited.
+
+A comment-only change does not trigger a ledger recalculation and keeps a manual exclusion; changing any other field recalculates the ledger and re-includes an excluded transaction. On a send-fee/tip/reduce transaction, sending `--act`, `--bc`, `--fc` or `--fee` with such a change sets the fee to 0 and the fee currency to the base currency.
+
+```bash
+cryptact transaction patch <transactionId> --comment "Manual correction"
+cryptact transaction patch <transactionId> --vol 0.5 --prc 4200000
+cryptact transaction patch <transactionId> --comment null   # clear the comment
+```
+
+**Patch options:** `--act`, `--bc`, `--cc`, `--vol`, `--prc`, `--fee`, `--fc`, `--comment`, `--ts` (ISO 8601). Same meanings as the `transaction edit` options below.
+
 ### `transaction edit`
 
-Modify a transaction's details. Fields use the backend's short forms, passed as `--transaction.*` dot-path flags (or one `--transaction <json>` object).
+Replace a transaction with a complete row. To change only some fields, use `transaction patch` instead. Fields use the backend's short forms, passed as `--transaction.*` dot-path flags (or one `--transaction <json>` object).
 
 The route requires the **complete** transaction object (`act, bc, cc, comment, efi, fc, fee, prc,
 src, ts, uuid, vol`). Read the raw row first, edit, and send the whole object back. Passing only the
