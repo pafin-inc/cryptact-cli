@@ -85,6 +85,17 @@ export class ConsentRequiredError extends ApiError {
   }
 }
 
+// Not imported from @cryptact/dashboard-common, for the same reason as above.
+export const REAUTH_REQUIRED_CODE = "user-auth-reauth-required";
+
+/** 403 with `error.code === "user-auth-reauth-required"`: deleting your own account
+ * needs a re-authentication that only the browser can do. */
+export class ReauthRequiredError extends ApiError {
+  constructor(status: number) {
+    super(t(errors, "reauthRequired"), status, REAUTH_REQUIRED_CODE);
+  }
+}
+
 export const ONBOARDING_REQUIRED_CODE = "onboarding-required";
 
 /** A `Verified` account that has not been set up yet: it has no ledger until the

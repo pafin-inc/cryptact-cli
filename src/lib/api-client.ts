@@ -7,7 +7,9 @@ import {
   ConsentRequiredError,
   LEGAL_CONSENT_REQUIRED_CODE,
   NetworkError,
-  RateLimitError
+  RateLimitError,
+  REAUTH_REQUIRED_CODE,
+  ReauthRequiredError
 } from "./errors";
 import { t } from "./i18n";
 import { loadTokens, StoredTokens, saveTokens } from "./token-store";
@@ -113,6 +115,9 @@ async function requestOnce<T>(method: string, path: string, body?: unknown): Pro
     if (res.status === 429) throw new RateLimitError(message);
     if (res.status === 403 && errorCodeFromBody(text) === LEGAL_CONSENT_REQUIRED_CODE) {
       throw new ConsentRequiredError(res.status);
+    }
+    if (res.status === 403 && errorCodeFromBody(text) === REAUTH_REQUIRED_CODE) {
+      throw new ReauthRequiredError(res.status);
     }
     throw new ApiError(message, res.status);
   }

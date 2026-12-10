@@ -19,6 +19,8 @@ export const ja = {
   deviceCodePollingFailed: "デバイスコードのポーリング中に予期しないエラーが発生しました: {error}",
   legalConsentRequired:
     "規約への同意が必要です: API を利用するには、このアカウントで改定後の利用規約とプライバシーポリシーに同意する必要があります。cryptact の Web アプリを開き、ウェルカムダイアログで同意してから再度お試しください。",
+  reauthRequired:
+    "再認証が必要です: 自分のアカウントの削除はブラウザーで確認する必要があります。cryptact の Web アプリにサインインし、アカウント設定からアカウントを削除してください。",
   onboardingRequired: "アカウントの初期設定を完了してください: {url}",
   apiUnreachable: "API に接続できませんでした（{method} {path}）: {detail}",
   apiRequestFailed: "API リクエストに失敗しました（{status} {method} {path}）: {detail}",
