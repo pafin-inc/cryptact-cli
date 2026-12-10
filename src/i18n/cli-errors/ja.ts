@@ -25,12 +25,15 @@ export const ja = {
   apiNonJsonBody: "API から JSON 以外のレスポンスが返されました（{status} {method} {path}）",
   apiErrorCode: "API エラー: {code}",
   customerFlagEnterpriseOnly: "--customer フラグはエンタープライズアカウントでのみ利用できます。",
-  customerFlagUnsupported:
-    "このビルドでは --customer はサポートされていません（個人の台帳は1つのみ）。",
+  customerNotAccessible:
+    "顧客 ID {customerGuid} の顧客にはアクセスできません。`cryptact ledger accessible` で顧客の一覧を確認してください。",
+  multipleCustomerLedgers:
+    "このアカウントは複数の顧客の台帳にアクセスできます。--customer に以下の顧客 ID のいずれかを指定してください:\n{customers}",
   selectCustomer:
     "エンタープライズアカウントです。`cryptact customer select` を実行して顧客を選択してください。",
   customerNotFound: "名前が「{name}」の顧客が見つかりません。",
   noLedger: "アカウントに台帳が見つかりません。",
+  noActiveClient: "組織に有効な契約中の顧客がいません。",
   multipleLedgers:
     "複数の台帳が見つかりました。この CLI は台帳が1つの個人アカウント向けです。\n{ledgers}",
   unknownLedgerOwner: "不明",

@@ -22,11 +22,17 @@ export const en = {
   apiNonJsonBody: "API returned a non-JSON body ({status} {method} {path})",
   apiErrorCode: "API error: {code}",
   customerFlagEnterpriseOnly: "The --customer flag is only available for enterprise accounts.",
-  customerFlagUnsupported: "--customer is not supported in this build (single personal ledger).",
+  /** `customerGuid` is the value passed to `--customer`. */
+  customerNotAccessible:
+    "No accessible client with customer ID {customerGuid}. Run `cryptact ledger accessible` to list your clients.",
+  /** `customers` is one indented line per client: customer ID and name. */
+  multipleCustomerLedgers:
+    "Your account can access several clients' ledgers. Pass --customer with one of these customer IDs to choose:\n{customers}",
   selectCustomer:
     "Enterprise account detected. Run `cryptact customer select` to choose a customer.",
   customerNotFound: 'No customer found with name "{name}".',
   noLedger: "No ledger found for your account.",
+  noActiveClient: "Your organization has no client with an active contract.",
   /** `ledgers` is one indented line per ledger: id and owner. */
   multipleLedgers:
     "Multiple ledgers found. This CLI is for personal accounts with a single ledger.\n{ledgers}",

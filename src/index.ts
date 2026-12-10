@@ -231,7 +231,7 @@ program
   .option("--format <format>", "Output format: table (default), json, or csv")
   .option(
     "--customer <customerGuid>",
-    "Override selected customer for this command (enterprise only)"
+    "Client to work on for this command (tax accountants; IDs from `ledger accessible`)"
   )
   .addHelpText(
     "after",

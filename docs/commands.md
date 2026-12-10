@@ -10,6 +10,7 @@ These options work with any command:
 | ------------------- | ------------------------------------------------- |
 | `--json`            | Output raw JSON data instead of formatted tables  |
 | `--format <format>` | Output format: `table` (default), `json`, or `csv` |
+| `--customer <customerGuid>` | Client to work on for this command (tax accountants; IDs from `ledger accessible`) |
 | `--help`            | Show help for a command                           |
 
 Destructive commands (deletes, bulk mutations, `ledger reprocess`) refuse to run
@@ -91,10 +92,24 @@ cryptact ledger status
 
 ### `ledger list`
 
-List the ledger IDs on your account.
+List the ledger IDs on your account. Personal accounts only: tax accountants and client logins use [`ledger accessible`](#ledger-accessible).
 
 ```bash
 cryptact ledger list
+```
+
+### `ledger accessible`
+
+List every ledger you can work on. A personal account sees its own ledger; a tax accountant sees one entry per client with an active contract (customer ID and name); a client login sees its own ledger.
+
+```bash
+cryptact ledger accessible
+```
+
+A tax accountant with several clients picks one per command with the global `--customer` flag:
+
+```bash
+cryptact --customer <customerGuid> ledger summary
 ```
 
 ### `ledger reprocess`

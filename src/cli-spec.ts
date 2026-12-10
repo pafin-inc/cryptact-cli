@@ -881,6 +881,15 @@ export const spec: GroupDef[] = [
     aliases: ["ledger-download"],
     commands: [
       {
+        name: "accessible",
+        groupKey: "ledgerRoutes",
+        routeKey: "accessible",
+        method: "GET",
+        path: "/ledger/accessible",
+        type: "query",
+        description: "List the ledgers you can access, including a tax accountant's clients"
+      },
+      {
         name: "download",
         groupKey: "ledgerRoutes",
         routeKey: "download",
@@ -2353,6 +2362,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "referral_rewards_referee",
     "referral_rewards_referrer",
     "staking_rewards_history",
+    "coin_m_futures",
     "futures_pnl_fund_flow",
     "jpy_deposits",
     "jpy_withdrawals",
@@ -2559,6 +2569,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "referral_rewards_referee",
     "referral_rewards_referrer",
     "staking_rewards_history",
+    "coin_m_futures",
     "futures_pnl_fund_flow",
     "jpy_deposits",
     "jpy_withdrawals",
@@ -3453,7 +3464,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "TIPREDUCE",
     "UNSUPPORTED"
   ],
-  column: ["ts", "processOrder", "vol", "fee"],
+  column: ["ts", "processOrder", "vol", "fee", "pl"],
   "source-mode": ["include", "exclude"],
   "exchange-file-id": [
     "aacoin.Dividend",

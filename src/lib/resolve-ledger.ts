@@ -1,9 +1,13 @@
-/** Single ledger per account, derived from the id token. Customer-aware paths are enterprise-only. */
+/**
+ * Personal accounts: their single ledger, derived from the id token. Tax-accountant (Enterprise)
+ * and client (Customer) logins: a ledger from `/ledger/accessible`, picked with `--customer`.
+ */
 
 import { errors } from "../i18n/cli-errors";
-import { apiPost } from "./api-client";
+import { apiGet, apiPost } from "./api-client";
 import { UsageError } from "./errors";
 import { t } from "./i18n";
+import { getUserInfo } from "./resolve-enterprise";
 import { loadTokens } from "./token-store";
 
 interface LedgerSearchResult {
@@ -15,6 +19,40 @@ interface LedgerSearchResult {
 interface LedgerSearchResponse {
   results: LedgerSearchResult[];
   total: number;
+}
+
+interface AccessibleLedger {
+  ledgerId: string;
+  customerGuid: string | null;
+  customerName: string | null;
+}
+
+/** A tax-accountant's clients, or a client login's own ledger. */
+async function resolveOrganizationLedgerId(customerGuidOverride?: string): Promise<string> {
+  const { ledgers } = await apiGet<{ ledgers: AccessibleLedger[] }>("/ledger/accessible");
+
+  if (customerGuidOverride) {
+    const match = ledgers.find(
+      l => l.customerGuid?.toLowerCase() === customerGuidOverride.toLowerCase()
+    );
+    if (!match) {
+      throw new UsageError(
+        t(errors, "customerNotAccessible", { customerGuid: customerGuidOverride })
+      );
+    }
+    return match.ledgerId;
+  }
+
+  if (ledgers.length === 0) {
+    throw new Error(t(errors, "noActiveClient"));
+  }
+  if (ledgers.length > 1) {
+    const list = ledgers
+      .map(l => `  ${l.customerGuid ?? "-"}  ${l.customerName ?? t(errors, "unknownLedgerOwner")}`)
+      .join("\n");
+    throw new UsageError(t(errors, "multipleCustomerLedgers", { customers: list }));
+  }
+  return ledgers[0].ledgerId;
 }
 
 function getUserGuidFromIdToken(): string {
@@ -35,10 +73,13 @@ function getUserGuidFromIdToken(): string {
 }
 
 export async function resolveLedgerId(customerGuidOverride?: string): Promise<string> {
-  // `--customer` is enterprise-only — fail loudly instead of silently falling
-  // back to the caller's own ledger.
+  const { role } = await getUserInfo();
+  if (role === "Enterprise" || role === "Customer") {
+    return resolveOrganizationLedgerId(customerGuidOverride);
+  }
+  // Fail loudly instead of silently falling back to the caller's own ledger.
   if (customerGuidOverride) {
-    throw new UsageError(t(errors, "customerFlagUnsupported"));
+    throw new UsageError(t(errors, "customerFlagEnterpriseOnly"));
   }
   const userguid = getUserGuidFromIdToken();
   const data = await apiPost<LedgerSearchResponse>("/ledger/search", {
