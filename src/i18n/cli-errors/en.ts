@@ -16,6 +16,7 @@ export const en = {
   deviceCodePollingFailed: "Unexpected error during device code polling: {error}",
   legalConsentRequired:
     "Legal consent required: this account must accept the updated Terms of Use and Privacy Policy before it can use the API. Open the cryptact web app, accept them in the welcome dialog, then retry.",
+  onboardingRequired: "Finish setting up your account: {url}",
   apiUnreachable: "Could not reach the API ({method} {path}): {detail}",
   apiRequestFailed: "API request failed ({status} {method} {path}): {detail}",
   apiNonJsonBody: "API returned a non-JSON body ({status} {method} {path})",

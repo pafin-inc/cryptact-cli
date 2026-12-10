@@ -17,6 +17,8 @@ export interface ExtraCommand {
   description: string;
   handler: ExtraHandler;
   needsLedger?: true;
+  /** Calls the backend API, so a new account must finish setup in the browser first. */
+  requiresOnboarding?: true;
   arguments?: { name: string; description: string; required?: boolean }[];
   options?: {
     flag: string;

@@ -71,6 +71,7 @@ export const extraCommands: ExtraCommand[] = [
     name: "file-upload",
     description: "Upload a file to an exchange",
     needsLedger: true,
+    requiresOnboarding: true,
     arguments: [{ name: "file", description: "Path to file", required: true }],
     options: [
       {

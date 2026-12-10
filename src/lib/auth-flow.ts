@@ -3,6 +3,7 @@ import * as http from "http";
 import type * as net from "net";
 import { errors } from "../i18n/cli-errors";
 import { getConfig } from "./config";
+import { AuthError } from "./errors";
 import { t } from "./i18n";
 import { info, success } from "./output";
 import { StoredTokens, saveTokens } from "./token-store";
@@ -47,7 +48,7 @@ function startCallbackServer(expectedState: string): Promise<{
         res.writeHead(302, { Location: resultUrl.toString() });
         res.end();
         server.close();
-        rejectResult(new Error(`OAuth error: ${error}`));
+        rejectResult(new AuthError(`OAuth error: ${error}`));
         return;
       }
 
@@ -56,7 +57,7 @@ function startCallbackServer(expectedState: string): Promise<{
         res.writeHead(302, { Location: resultUrl.toString() });
         res.end();
         server.close();
-        rejectResult(new Error("Invalid OAuth callback: missing code or state mismatch"));
+        rejectResult(new AuthError("Invalid OAuth callback: missing code or state mismatch"));
         return;
       }
 
@@ -83,7 +84,7 @@ function startCallbackServer(expectedState: string): Promise<{
     // Timeout after 2 minutes
     const timeout = setTimeout(() => {
       server.close();
-      rejectResult(new Error("Login timed out after 2 minutes"));
+      rejectResult(new AuthError("Login timed out after 2 minutes"));
     }, 120_000);
 
     // Don't let the timer keep the process alive on its own
@@ -118,7 +119,7 @@ async function exchangeCodeForTokens(
 
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(t(errors, "tokenExchangeFailed", { status: res.status, detail: text }));
+    throw new AuthError(t(errors, "tokenExchangeFailed", { status: res.status, detail: text }));
   }
 
   const data = (await res.json()) as {

@@ -8,12 +8,14 @@ import * as os from "os";
 import * as path from "path";
 import { errors } from "../i18n/cli-errors";
 import { apiGet } from "./api-client";
-import { UsageError } from "./errors";
+import { ConsentRequiredError, OnboardingRequiredError, UsageError } from "./errors";
 import { t } from "./i18n";
+import { needsSetup, setupUrl } from "./onboarding";
 import { ownUserguid } from "./token-store";
 
 interface UserInfoReceive {
   role: string;
+  onboarded: boolean;
 }
 
 /** Disk entry is keyed by the token's `sub` so a re-login as another user never reuses it. */
@@ -59,15 +61,38 @@ export async function getUserInfo(): Promise<UserInfoReceive> {
   const sub = ownUserguid();
   if (sub) {
     const cached = readUserInfoCache();
-    if (cached?.sub === sub && Date.now() - (cached.at ?? 0) < USER_INFO_TTL_MS) {
-      cachedUserInfo = { role: cached.role };
+    // A pending entry (written by an earlier CLI version) is never reused.
+    if (
+      cached?.sub === sub &&
+      !needsSetup(cached) &&
+      Date.now() - (cached.at ?? 0) < USER_INFO_TTL_MS
+    ) {
+      cachedUserInfo = { role: cached.role, onboarded: cached.onboarded };
       return cachedUserInfo;
     }
   }
 
   cachedUserInfo = await apiGet<UserInfoReceive>("/user/info");
-  if (sub) writeUserInfoCache({ ...cachedUserInfo, sub, at: Date.now() });
+  // Never persisted while setup is pending: the next command re-checks, so
+  // finishing setup in the browser unblocks it immediately.
+  if (sub && !needsSetup(cachedUserInfo)) {
+    writeUserInfoCache({ ...cachedUserInfo, sub, at: Date.now() });
+  }
   return cachedUserInfo;
+}
+
+/** Blocks API commands until a new account has finished setup in the browser. */
+export async function assertOnboarded(): Promise<void> {
+  let info: UserInfoReceive;
+  try {
+    info = await getUserInfo();
+  } catch (err) {
+    // Owing consent is not pending setup; the backend still gates the route itself
+    // and keeps account deletion open (credentials.ts OPEN_ROUTES_WHILE_LEGAL_CONSENT_OWED).
+    if (err instanceof ConsentRequiredError) return;
+    throw err;
+  }
+  if (needsSetup(info)) throw new OnboardingRequiredError(setupUrl());
 }
 
 export async function assertNotEnterprise(): Promise<void> {

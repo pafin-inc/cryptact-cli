@@ -27,18 +27,23 @@ export async function runCommand(ctx: HookContext): Promise<void> {
       formatResponse(extracted, ctx.cmd);
     }
   } catch (err) {
-    if (err instanceof CliError && isJsonMode(ctx.cmd)) {
-      printErrorJson(err);
-    } else {
-      error(err instanceof Error ? err.message : String(err));
-      // Typed CLI errors carry a user-facing message; a stack only helps for bugs.
-      if (!(err instanceof CliError) && err instanceof Error && err.stack) {
-        process.stderr.write(`${err.stack}\n`);
-      }
-    }
-    // Not process.exit: that truncates piped output past the 64KiB buffer.
-    process.exitCode = exitCodeForError(err);
+    reportError(err, ctx.cmd);
   }
+}
+
+/** Print a command failure (JSON-aware) and set the exit code it maps to. */
+export function reportError(err: unknown, cmd: Command): void {
+  if (err instanceof CliError && isJsonMode(cmd)) {
+    printErrorJson(err);
+  } else {
+    error(err instanceof Error ? err.message : String(err));
+    // Typed CLI errors carry a user-facing message; a stack only helps for bugs.
+    if (!(err instanceof CliError) && err instanceof Error && err.stack) {
+      process.stderr.write(`${err.stack}\n`);
+    }
+  }
+  // Not process.exit: that truncates piped output past the 64KiB buffer.
+  process.exitCode = exitCodeForError(err);
 }
 
 /** Walk up the Commander parent chain looking for an option value. */

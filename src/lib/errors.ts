@@ -85,6 +85,16 @@ export class ConsentRequiredError extends ApiError {
   }
 }
 
+export const ONBOARDING_REQUIRED_CODE = "onboarding-required";
+
+/** A `Verified` account that has not been set up yet: it has no ledger until the
+ * user finishes setup in the browser. Retrying or re-logging in does not clear it. */
+export class OnboardingRequiredError extends CliError {
+  constructor(url: string) {
+    super(t(errors, "onboardingRequired", { url }), ExitCode.GENERAL, ONBOARDING_REQUIRED_CODE);
+  }
+}
+
 export function exitCodeForError(err: unknown): ExitCodeValue {
   return err instanceof CliError ? err.exitCode : ExitCode.GENERAL;
 }

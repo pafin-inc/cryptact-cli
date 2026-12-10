@@ -16,14 +16,15 @@ import { extraCommands } from "./extras";
 import { errors } from "./i18n/cli-errors";
 import { type CompletionShell, generateCompletion } from "./lib/completions";
 import { version } from "./lib/config";
-import { lookupParentOption, runCommand } from "./lib/default-handler";
+import { lookupParentOption, reportError, runCommand } from "./lib/default-handler";
 import { dispatch } from "./lib/dispatcher";
-import { CliError, ExitCode, exitCodeForError, UsageError } from "./lib/errors";
+import { CliError, ExitCode, UsageError } from "./lib/errors";
 import type { ExtraCommand } from "./lib/extras-types";
 import { formatResponse } from "./lib/format-response";
 import { t } from "./lib/i18n";
 import { parseFlags, shouldRefuseDestructive } from "./lib/option-parsing";
-import { error, getOutputFormat, isJsonMode, printErrorJson } from "./lib/output";
+import { error, getOutputFormat } from "./lib/output";
+import { assertOnboarded } from "./lib/resolve-enterprise";
 import { resolveLedgerId } from "./lib/resolve-ledger";
 import { getHook } from "./lib/runtime-hooks";
 import { startUpdateCheck, waitForUpdateNotice } from "./lib/update-checker";
@@ -146,6 +147,13 @@ function registerRouteCommand(parent: Command, cmdDef: CommandDef): void {
       return;
     }
 
+    try {
+      await assertOnboarded();
+    } catch (err) {
+      reportError(err, cmdRef);
+      return;
+    }
+
     const ledgerId = needsLedger
       ? await resolveLedgerId(lookupParentOption(cmdRef, "customer"))
       : undefined;
@@ -194,17 +202,13 @@ function registerExtraCommand(parent: Command, cmdDef: ExtraCommand): void {
       const args: Record<string, unknown> = {};
       for (let i = 0; i < argNames.length; i++) args[argNames[i]] = actionArgs[i];
       const options = hasOptions ? (actionArgs[argNames.length] as Record<string, unknown>) : {};
+      if (cmdDef.requiresOnboarding) await assertOnboarded();
       const ledgerId = cmdDef.needsLedger
         ? await resolveLedgerId(lookupParentOption(cmdRef, "customer"))
         : undefined;
       await cmdDef.handler({ options, args, cmd: cmdRef, ledgerId });
     } catch (err) {
-      if (err instanceof CliError && isJsonMode(cmdRef)) {
-        printErrorJson(err);
-      } else {
-        error(err instanceof Error ? err.message : String(err));
-      }
-      process.exitCode = exitCodeForError(err);
+      reportError(err, cmdRef);
     }
   });
 

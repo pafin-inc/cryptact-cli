@@ -185,9 +185,9 @@ cryptact wallet add-multi \
 cryptact auth login
 ```
 
-### No ledger found
+### Finish setting up your account
 
-Complete your initial setup at [cryptact.com](https://www.cryptact.com/) first, then return to the CLI.
+A new account must finish its setup in the browser before the CLI can use it. Open the link the CLI prints, complete the setup, then retry the command.
 
 ### Need help with a command?
 
