@@ -14,15 +14,35 @@ import { Command } from "commander";
 import { type CommandDef, spec } from "./cli-spec";
 import { extraCommands } from "./extras";
 import { errors } from "./i18n/cli-errors";
+import { help } from "./i18n/cli-help";
 import { type CompletionShell, generateCompletion } from "./lib/completions";
 import { version } from "./lib/config";
-import { lookupParentOption, printResult, reportError, runCommand } from "./lib/default-handler";
+import {
+  commandPath,
+  lookupParentOption,
+  printResult,
+  reportError,
+  runCommand
+} from "./lib/default-handler";
 import { dispatch } from "./lib/dispatcher";
 import { CliError, ExitCode, UsageError } from "./lib/errors";
 import type { ExtraCommand } from "./lib/extras-types";
+import { extraGroupDescription, GLOBAL_OPTIONS } from "./lib/help-text";
 import { t } from "./lib/i18n";
-import { cursorFlagBlockingAll, parseFlags, shouldRefuseDestructive } from "./lib/option-parsing";
-import { error, getOutputFormat } from "./lib/output";
+import {
+  cursorFlagBlockingAll,
+  missingRequiredFlags,
+  parseFlags,
+  shouldRefuseDestructive
+} from "./lib/option-parsing";
+import {
+  error,
+  flushHeldWarnings,
+  getOutputFormat,
+  isJsonMode,
+  printErrorJson,
+  reportWarnings
+} from "./lib/output";
 import { assertOnboarded } from "./lib/resolve-enterprise";
 import { resolveLedgerId } from "./lib/resolve-ledger";
 import { startUpdateCheck, waitForUpdateNotice } from "./lib/update-checker";
@@ -88,6 +108,49 @@ async function dispatchAllPages(ctx: {
   printResult(aggregated, ctx);
 }
 
+/**
+ * Declare flags on `c`. Required flags are marked in help but checked by
+ * `assertRequiredFlags`, not Commander's `requiredOption`, so one run names
+ * every missing flag instead of the first.
+ */
+function addFlags(
+  c: Command,
+  options: readonly { flag: string; description: string; required?: boolean }[]
+): void {
+  for (const opt of options) {
+    c.option(
+      opt.flag,
+      opt.required ? `${t(help, "requiredMarker")} ${opt.description}` : opt.description
+    );
+  }
+}
+
+function assertRequiredFlags(
+  options: readonly { flag: string; required?: boolean }[],
+  rawOptions: Record<string, unknown>,
+  cmd: Command
+): void {
+  const missing = missingRequiredFlags(options, rawOptions);
+  if (missing.length === 0) return;
+  throw new UsageError(
+    t(errors, "missingRequiredOptions", {
+      flags: missing.join(", "),
+      command: `${commandPath(cmd)} --help`
+    }),
+    "missing-required-flags",
+    { flags: missing }
+  );
+}
+
+/**
+ * Called once a command's input passed local validation, so a rejected flag never
+ * waits on npm. Skipped in JSON mode: the notice is prose and would follow a JSON
+ * error envelope on stderr.
+ */
+function startUpdateCheckFor(cmd: Command): void {
+  if (!isJsonMode(cmd)) startUpdateCheck();
+}
+
 function registerRouteCommand(parent: Command, cmdDef: CommandDef): void {
   const c = new Command(cmdDef.name).description(cmdDef.description);
   for (const alias of cmdDef.aliases ?? []) c.alias(alias);
@@ -97,10 +160,7 @@ function registerRouteCommand(parent: Command, cmdDef: CommandDef): void {
     c.argument(expr, arg.description);
   }
 
-  for (const opt of cmdDef.options ?? []) {
-    if (opt.required) c.requiredOption(opt.flag, opt.description);
-    else c.option(opt.flag, opt.description);
-  }
+  addFlags(c, cmdDef.options ?? []);
 
   // Paged routes get `--all` to auto-walk the offset-based pagination
   if (cmdDef.paged) {
@@ -128,48 +188,56 @@ function registerRouteCommand(parent: Command, cmdDef: CommandDef): void {
     const rawOptions = (actionArgs[argNames.length] as Record<string, unknown>) ?? {};
     const cmdRef = actionArgs[argNames.length + 1] as Command;
 
-    const { flags, locals } = parseFlags(options, rawOptions);
-
-    if (shouldRefuseDestructive(cmdDef, rawOptions)) {
-      error(
-        `Refusing to run destructive command '${cmdDef.name}' without --execute.\n` +
-          `Re-run with --execute to proceed, or set CRYPTACT_CLI_NO_CONFIRM=1 to disable this guard.`
-      );
-      process.exitCode = ExitCode.BAD_PARAMS;
-      return;
-    }
-
-    const cursorFlag = paged && rawOptions.all === true ? cursorFlagBlockingAll(flags) : undefined;
-    if (cursorFlag) {
-      throw new UsageError(t(errors, "allWithCursor", { flag: cursorFlag }));
-    }
-
+    // Local rejections go through reportError too, so `--json` gets a JSON error.
     try {
-      await assertOnboarded();
-    } catch (err) {
-      reportError(err, cmdRef);
-      return;
-    }
+      assertRequiredFlags(options, rawOptions, cmdRef);
+      const { flags, locals, warnings } = parseFlags(options, rawOptions);
+      reportWarnings(warnings, cmdRef);
 
-    const ledgerId = needsLedger
-      ? await resolveLedgerId(lookupParentOption(cmdRef, "customer"))
-      : undefined;
+      if (shouldRefuseDestructive(cmdDef, rawOptions)) {
+        throw new UsageError(
+          `Refusing to run destructive command '${cmdDef.name}' without --execute.\n` +
+            `Re-run with --execute to proceed, or set CRYPTACT_CLI_NO_CONFIRM=1 to disable this guard.`,
+          "execution-confirmation-required",
+          { flag: "--execute", command: commandPath(cmdRef) }
+        );
+      }
 
-    if (paged && rawOptions.all === true) {
+      const allPages = paged && rawOptions.all === true;
+      const cursorFlag = allPages ? cursorFlagBlockingAll(flags) : undefined;
+      if (cursorFlag) {
+        throw new UsageError(t(errors, "allWithCursor", { flag: cursorFlag }), "all-with-cursor", {
+          flag: cursorFlag
+        });
+      }
       let maxPages: number | undefined;
-      if (rawOptions.maxPages !== undefined) {
+      if (allPages && rawOptions.maxPages !== undefined) {
         maxPages = Number(rawOptions.maxPages);
         if (!Number.isInteger(maxPages) || maxPages < 1) {
           throw new UsageError(
-            t(errors, "maxPagesInvalid", { value: String(rawOptions.maxPages) })
+            t(errors, "maxPagesInvalid", { value: String(rawOptions.maxPages) }),
+            "invalid-max-pages",
+            { flag: "--max-pages", value: rawOptions.maxPages, expected: "positive-integer" }
           );
         }
       }
-      await dispatchAllPages({ cmdDef, args, flags, ledgerId, cmd: cmdRef, maxPages });
-      return;
-    }
 
-    await runCommand({ cmdDef, args, flags, locals, ledgerId, cmd: cmdRef });
+      startUpdateCheckFor(cmdRef);
+      await assertOnboarded();
+
+      const ledgerId = needsLedger
+        ? await resolveLedgerId(lookupParentOption(cmdRef, "customer"))
+        : undefined;
+
+      if (allPages) {
+        await dispatchAllPages({ cmdDef, args, flags, ledgerId, cmd: cmdRef, maxPages });
+        return;
+      }
+
+      await runCommand({ cmdDef, args, flags, locals, ledgerId, cmd: cmdRef });
+    } catch (err) {
+      reportError(err, cmdRef);
+    }
   });
 
   parent.addCommand(c);
@@ -185,10 +253,7 @@ function registerExtraCommand(parent: Command, cmdDef: ExtraCommand): void {
     const expr = arg.required !== false ? `<${arg.name}>` : `[${arg.name}]`;
     c.argument(expr, arg.description);
   }
-  for (const opt of cmdDef.options ?? []) {
-    if (opt.required) c.requiredOption(opt.flag, opt.description);
-    else c.option(opt.flag, opt.description);
-  }
+  addFlags(c, cmdDef.options ?? []);
 
   const argNames = (cmdDef.arguments ?? []).map(a => a.name);
   const hasOptions = (cmdDef.options?.length ?? 0) > 0;
@@ -199,6 +264,8 @@ function registerExtraCommand(parent: Command, cmdDef: ExtraCommand): void {
       const args: Record<string, unknown> = {};
       for (let i = 0; i < argNames.length; i++) args[argNames[i]] = actionArgs[i];
       const options = hasOptions ? (actionArgs[argNames.length] as Record<string, unknown>) : {};
+      assertRequiredFlags(cmdDef.options ?? [], options, cmdRef);
+      startUpdateCheckFor(cmdRef);
       if (cmdDef.requiresOnboarding) await assertOnboarded();
       const ledgerId = cmdDef.needsLedger
         ? await resolveLedgerId(lookupParentOption(cmdRef, "customer"))
@@ -216,28 +283,25 @@ function registerExtraCommand(parent: Command, cmdDef: ExtraCommand): void {
 // Wire it all up
 // ---------------------------------------------------------------------------
 
-startUpdateCheck();
-
 const program = new Command();
 
 program
   .name("cryptact")
   .description("cryptact CLI — manage your crypto tax data from the terminal")
   .version(version)
-  .option("--json", "Output raw JSON instead of formatted tables (same as --format json)")
-  .option("--format <format>", "Output format: table (default), json, or csv")
-  .option(
-    "--customer <customerGuid>",
-    "Client to work on for this command (tax accountants; IDs from `ledger accessible`)"
-  )
   .addHelpText(
     "after",
     `
 Environment Variables:
-  NO_COLOR=1           Disable all colors (standard)
-  CRYPTACT_NO_COLOR=1  Disable CLI colors`
+  NO_COLOR=1                       Disable all colors (standard)
+  CRYPTACT_NO_COLOR=1              Disable CLI colors
+  CRYPTACT_LANG=en|ja              Message language
+  CRYPTACT_CLI_NO_CONFIRM=1        Run destructive commands without --execute
+  CRYPTACT_CLI_SKIP_ENUM_CHECK=1   Warn instead of failing on a value outside a flag's list
+  CRYPTACT_UPDATE_CHECK_DISABLE=1  Skip the new-version check`
   )
   .exitOverride();
+for (const opt of GLOBAL_OPTIONS) program.option(opt.flag, opt.description);
 
 // Build a group→Command map so extras and route commands share groups
 const groups = new Map<string, Command>();
@@ -257,7 +321,7 @@ for (const group of spec) {
 }
 
 for (const extra of extraCommands) {
-  registerExtraCommand(getGroup(extra.group), extra);
+  registerExtraCommand(getGroup(extra.group, extraGroupDescription(extra.group)), extra);
 }
 
 // Shell completions — a top-level command so `cryptact completions <shell>`
@@ -275,24 +339,65 @@ Install:
 
 Re-run after upgrading the CLI to pick up newly added commands.`
   )
-  .action((shell: string) => {
+  .action((shell: string, _options, cmd: Command) => {
     const shells: CompletionShell[] = ["bash", "zsh", "fish"];
     if (!shells.includes(shell as CompletionShell)) {
-      error(`Unknown shell '${shell}'. Supported: ${shells.join(", ")}`);
-      process.exitCode = ExitCode.BAD_PARAMS;
+      reportError(
+        new UsageError(
+          `Unknown shell '${shell}'. Supported: ${shells.join(", ")}`,
+          "unknown-shell",
+          {
+            value: shell,
+            expected: shells
+          }
+        ),
+        cmd
+      );
       return;
     }
+    startUpdateCheckFor(cmd);
     process.stdout.write(generateCompletion(shell as CompletionShell));
   });
+
+// Commander can reject input before the pre-action output format validation.
+function wantsJson(cmd: Command): boolean {
+  const { json, format } = cmd.optsWithGlobals();
+  return json === true || format?.toLowerCase() === "json";
+}
 
 // exitOverride must be set on every command in the tree: subcommands added via
 // addCommand(new Command()) don't inherit it from the root program, and without
 // it Commander calls process.exit(1) itself, bypassing the typed-exit-code map.
-function applyExitOverride(cmd: Command): void {
+// Same for the help setting that lists --json/--format/--customer under every
+// subcommand's "Global Options".
+function configureTree(cmd: Command): void {
   cmd.exitOverride();
-  for (const sub of cmd.commands) applyExitOverride(sub);
+  cmd.configureHelp({ showGlobalOptions: true });
+  const commanderError = cmd.error.bind(cmd);
+  cmd.error = (message, options) => {
+    const commanderCode = options?.code?.startsWith("commander.")
+      ? options.code.slice("commander.".length)
+      : undefined;
+    if (commanderCode && wantsJson(cmd)) {
+      // `commander.missingArgument` -> `missing-argument`.
+      const code = commanderCode.replace(/[A-Z]/g, c => `-${c.toLowerCase()}`);
+      if (code === "unknown-command" || code === "unknown-option") {
+        // Commander includes its suggestions in the diagnostic, with no separate accessor.
+        const match = message.match(
+          /^error: unknown (?:command|option) '([\s\S]*)'(?:\n\(Did you mean (?:one of )?([^\n]+)\?\))?$/
+        );
+        throw new UsageError(message, code, {
+          value: match?.[1],
+          suggestions: match?.[2]?.split(", ") ?? []
+        });
+      }
+      throw new UsageError(message, code);
+    }
+    return commanderError(message, options);
+  };
+  for (const sub of cmd.commands) configureTree(sub);
 }
-applyExitOverride(program);
+configureTree(program);
 
 // Validate --format before any API call so a typo fails fast with BAD_PARAMS.
 program.hook("preAction", (_thisCommand, actionCommand) => {
@@ -311,7 +416,11 @@ program.hook("preAction", (_thisCommand, actionCommand) => {
   } catch (err) {
     const e = err as Error & { exitCode?: number; code?: string };
     if (err instanceof CliError) {
-      error(err.message);
+      if (wantsJson(program)) {
+        printErrorJson(err);
+      } else {
+        error(err.message);
+      }
       exitCode = err.exitCode;
     } else if (typeof e.code === "string" && e.code.startsWith("commander.")) {
       // Commander already printed its own message; bad input maps to BAD_PARAMS,
@@ -322,6 +431,7 @@ program.hook("preAction", (_thisCommand, actionCommand) => {
       exitCode = e.exitCode ?? ExitCode.GENERAL;
     }
   }
+  flushHeldWarnings();
   await waitForUpdateNotice();
   // stdout/stderr are async when piped; process.exit() would discard anything
   // still buffered past the 64KiB pipe buffer.

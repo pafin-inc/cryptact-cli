@@ -1,6 +1,6 @@
 import { errors } from "../i18n/cli-errors";
 import { getConfig } from "./config";
-import { AuthError } from "./errors";
+import { AuthError, fetchOrTransportError, readOrTransportError } from "./errors";
 import { t } from "./i18n";
 import { info, success } from "./output";
 import { StoredTokens, saveTokens } from "./token-store";
@@ -60,17 +60,34 @@ async function openBrowser(url: string): Promise<void> {
  */
 async function requestDeviceCode(): Promise<DeviceAuthResponse> {
   const config = getConfig();
-  const res = await fetch(`${config.pafinUrl}/api/device/code`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" }
-  });
+  const request = { url: `${config.pafinUrl}/api/device/code`, method: "POST" };
+  const res = await fetchOrTransportError(
+    request.url,
+    { method: request.method, headers: { "Content-Type": "application/json" } },
+    "auth-server-unreachable"
+  );
 
   if (!res.ok) {
-    const text = await res.text();
-    throw new AuthError(t(errors, "deviceCodeRequestFailed", { status: res.status, detail: text }));
+    const text = await readOrTransportError(
+      res,
+      r => r.text(),
+      request,
+      "auth-response-interrupted"
+    );
+    throw new AuthError(
+      t(errors, "deviceCodeRequestFailed", { status: res.status, detail: text }),
+      "device-code-request-failed",
+      { status: res.status }
+    );
   }
 
-  return (await res.json()) as DeviceAuthResponse;
+  return readOrTransportError(
+    res,
+    r => r.json() as Promise<DeviceAuthResponse>,
+    request,
+    "auth-response-interrupted",
+    "auth-response-invalid"
+  );
 }
 
 /**
@@ -90,14 +107,24 @@ async function pollForToken(
   while (Date.now() < deadline) {
     await sleep(pollInterval * 1000);
 
-    const res = await fetch(tokenUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ device_code: deviceCode }).toString()
-    });
+    const res = await fetchOrTransportError(
+      tokenUrl,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ device_code: deviceCode }).toString()
+      },
+      "auth-server-unreachable"
+    );
 
     if (res.ok) {
-      return (await res.json()) as TokenResponse;
+      return readOrTransportError(
+        res,
+        r => r.json() as Promise<TokenResponse>,
+        { url: tokenUrl, method: "POST" },
+        "auth-response-interrupted",
+        "auth-response-invalid"
+      );
     }
 
     const errorBody = (await res.json().catch(() => null)) as DeviceCodeErrorResponse | null;
@@ -110,17 +137,21 @@ async function pollForToken(
         pollInterval = Math.min(pollInterval + SLOW_DOWN_INCREMENT_SEC, MAX_POLL_INTERVAL_SEC);
         continue;
       case "access_denied":
-        throw new AuthError(t(errors, "authorizationDenied"));
+        throw new AuthError(t(errors, "authorizationDenied"), "authorization-denied", {
+          providerError: errorCode
+        });
       case "expired_token":
-        throw new AuthError(t(errors, "deviceCodeExpired"));
+        throw new AuthError(t(errors, "deviceCodeExpired"), "device-code-expired", { expiresIn });
       default:
         throw new AuthError(
-          t(errors, "deviceCodePollingFailed", { error: errorCode ?? res.statusText })
+          t(errors, "deviceCodePollingFailed", { error: errorCode ?? res.statusText }),
+          "device-code-polling-failed",
+          { status: res.status, providerError: errorCode }
         );
     }
   }
 
-  throw new AuthError(t(errors, "deviceCodeExpired"));
+  throw new AuthError(t(errors, "deviceCodeExpired"), "device-code-expired", { expiresIn });
 }
 
 export async function deviceCodeLogin(): Promise<void> {

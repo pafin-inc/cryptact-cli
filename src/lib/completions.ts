@@ -13,6 +13,9 @@
  */
 import { enumRegistry, spec } from "../cli-spec";
 import { extraCommands } from "../extras";
+import { help } from "../i18n/cli-help";
+import { extraGroupDescription, GLOBAL_OPTIONS } from "./help-text";
+import { t } from "./i18n";
 
 export type CompletionShell = "bash" | "zsh" | "fish";
 
@@ -58,11 +61,14 @@ function toFlagModel(flag: string, description: string, values?: (string | numbe
 
 /** Flags every command accepts (declared on the root program). */
 const GLOBAL_FLAGS: FlagModel[] = [
-  toFlagModel("--json", "Output raw JSON instead of formatted tables"),
-  toFlagModel("--format <format>", "Output format: table, json, or csv", ["table", "json", "csv"]),
-  toFlagModel("--customer <customerGuid>", "Override selected customer for this command"),
+  ...GLOBAL_OPTIONS.map(o => toFlagModel(o.flag, o.description, o.values)),
   toFlagModel("--help", "Show help for this command")
 ];
+
+/** The description with the same "(required)" prefix the command's `--help` shows. */
+function withRequiredMarker(opt: { description: string; required?: boolean }): string {
+  return opt.required ? `${t(help, "requiredMarker")} ${opt.description}` : opt.description;
+}
 
 /** "--reporting-ccy <ccy>" → "--reporting-ccy"; "--filter.has-error <b>" → "--filter.has-error". */
 function longFlag(flag: string): string {
@@ -75,12 +81,21 @@ function oneLine(text: string): string {
   return text.replace(/\s+/g, " ").trim();
 }
 
+/** The text `cryptact --help` shows for the group. */
+function groupDescription(name: string): string {
+  return (
+    spec.find(g => g.name === name)?.description ??
+    extraGroupDescription(name) ??
+    `${name} commands`
+  );
+}
+
 function buildModel(): GroupModel[] {
   const groups = new Map<string, GroupModel>();
   const get = (name: string): GroupModel => {
     let g = groups.get(name);
     if (!g) {
-      g = { name, aliases: [], description: `${name} commands`, commands: [] };
+      g = { name, aliases: [], description: groupDescription(name), commands: [] };
       groups.set(name, g);
     }
     return g;
@@ -99,7 +114,7 @@ function buildModel(): GroupModel[] {
         // The generator already folds enum values / examples into the option
         // description, so `oneLine(o.description)` carries the human hint; we
         // additionally expose the raw enum values so shells can complete them.
-        return toFlagModel(o.flag, o.description, values);
+        return toFlagModel(o.flag, withRequiredMarker(o), values);
       });
       if (cmd.paged) {
         flags.push({ flag: "--all", description: "Fetch every page and combine results" });
@@ -124,7 +139,7 @@ function buildModel(): GroupModel[] {
     const g = get(extra.group);
     const flags: FlagModel[] = (extra.options ?? []).map(o => {
       const values = o.enumRef ? enumRegistry[o.enumRef] : undefined;
-      return toFlagModel(o.flag, o.description, values);
+      return toFlagModel(o.flag, withRequiredMarker(o), values);
     });
     g.commands.push({
       name: extra.name,

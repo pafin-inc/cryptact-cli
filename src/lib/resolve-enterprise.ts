@@ -111,5 +111,8 @@ export function clearEnterpriseCache(): void {
  * is enterprise-only and stripped from this build, so this is unreachable.
  */
 export async function resolveEnterpriseContext(): Promise<{ orgId: number }> {
-  throw new UsageError(t(errors, "organizationCommandsUnavailable"));
+  throw new UsageError(
+    t(errors, "organizationCommandsUnavailable"),
+    "organization-commands-unavailable"
+  );
 }

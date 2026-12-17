@@ -1,6 +1,10 @@
 import { Command } from "commander";
+import { errors } from "../../../i18n/cli-errors";
 import { refreshAccessToken, revokeConsent, revokeToken } from "../../../lib/auth-flow";
 import { clearCustomer } from "../../../lib/customer-store";
+import { reportError } from "../../../lib/default-handler";
+import { CliError, ExitCode } from "../../../lib/errors";
+import { t } from "../../../lib/i18n";
 import { isJsonMode, printJson, success } from "../../../lib/output";
 import { clearEnterpriseCache, clearUserInfoCache } from "../../../lib/resolve-enterprise";
 import { clearTokens, loadTokens } from "../../../lib/token-store";
@@ -48,16 +52,22 @@ export async function handler({
   clearEnterpriseCache();
   clearUserInfoCache();
 
-  if (revocationError) {
-    console.error(
-      "Warning: local tokens were cleared, but server-side session revocation failed. Retry logout to revoke the server-side session."
-    );
-    process.exitCode = 1;
-  }
-
   if (isJsonMode(cmd)) {
     printJson({ loggedOut: true });
   } else if (!revocationError) {
     success("Logged out. Tokens cleared.");
+  }
+
+  // After the stdout result: the local cleanup above already happened either way.
+  if (revocationError) {
+    reportError(
+      new CliError(
+        t(errors, "logoutRevocationFailed"),
+        ExitCode.GENERAL,
+        "server-revocation-failed",
+        { reason: revocationError.message }
+      ),
+      cmd
+    );
   }
 }

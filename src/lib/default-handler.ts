@@ -1,8 +1,10 @@
 import type { Command } from "commander";
 import type { CommandDef } from "../cli-spec";
+import { errors } from "../i18n/cli-errors";
 import { dispatch } from "./dispatcher";
-import { CliError, exitCodeForError } from "./errors";
+import { ApiError, CliError, exitCodeForError, GENERAL_INVALID_REQUEST_CODE } from "./errors";
 import { formatResponse, nameResponseEnums } from "./format-response";
+import { t } from "./i18n";
 import { error, getOutputFormat, isJsonMode, printErrorJson } from "./output";
 import { getHook, type HookContext } from "./runtime-hooks";
 
@@ -47,6 +49,10 @@ export function printResult(raw: unknown, ctx: HookContext): void {
 export function reportError(err: unknown, cmd: Command): void {
   if (err instanceof CliError && isJsonMode(cmd)) {
     printErrorJson(err);
+  } else if (err instanceof ApiError && err.code === GENERAL_INVALID_REQUEST_CODE) {
+    error(
+      `${err.message}\n${t(errors, "checkFlagsWith", { command: `${commandPath(cmd)} --help` })}`
+    );
   } else {
     error(err instanceof Error ? err.message : String(err));
     // Typed CLI errors carry a user-facing message; a stack only helps for bugs.
@@ -56,6 +62,15 @@ export function reportError(err: unknown, cmd: Command): void {
   }
   // Not process.exit: that truncates piped output past the 64KiB buffer.
   process.exitCode = exitCodeForError(err);
+}
+
+/** `cryptact settings update` for the `update` subcommand of `settings`. */
+export function commandPath(cmd: Command): string {
+  const names: string[] = [];
+  for (let current: Command | null = cmd; current; current = current.parent) {
+    names.unshift(current.name());
+  }
+  return names.join(" ");
 }
 
 /** Walk up the Commander parent chain looking for an option value. */

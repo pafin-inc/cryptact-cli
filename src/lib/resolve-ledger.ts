@@ -5,7 +5,7 @@
 
 import { errors } from "../i18n/cli-errors";
 import { apiGet, apiPost } from "./api-client";
-import { UsageError } from "./errors";
+import { CliError, ExitCode, UsageError } from "./errors";
 import { t } from "./i18n";
 import { getUserInfo } from "./resolve-enterprise";
 import { loadTokens } from "./token-store";
@@ -37,20 +37,28 @@ async function resolveOrganizationLedgerId(customerGuidOverride?: string): Promi
     );
     if (!match) {
       throw new UsageError(
-        t(errors, "customerNotAccessible", { customerGuid: customerGuidOverride })
+        t(errors, "customerNotAccessible", { customerGuid: customerGuidOverride }),
+        "customer-not-accessible",
+        { flag: "--customer", value: customerGuidOverride }
       );
     }
     return match.ledgerId;
   }
 
   if (ledgers.length === 0) {
-    throw new Error(t(errors, "noActiveClient"));
+    throw new CliError(t(errors, "noActiveClient"), ExitCode.GENERAL, "no-active-client", {
+      customerGuids: []
+    });
   }
   if (ledgers.length > 1) {
     const list = ledgers
       .map(l => `  ${l.customerGuid ?? "-"}  ${l.customerName ?? t(errors, "unknownLedgerOwner")}`)
       .join("\n");
-    throw new UsageError(t(errors, "multipleCustomerLedgers", { customers: list }));
+    throw new UsageError(
+      t(errors, "multipleCustomerLedgers", { customers: list }),
+      "multiple-customer-ledgers",
+      { flag: "--customer", customerGuids: ledgers.map(l => l.customerGuid) }
+    );
   }
   return ledgers[0].ledgerId;
 }
@@ -58,16 +66,32 @@ async function resolveOrganizationLedgerId(customerGuidOverride?: string): Promi
 function getUserGuidFromIdToken(): string {
   const tokens = loadTokens();
   if (!tokens?.id_token) {
-    throw new Error(t(errors, "noIdToken"));
+    throw new CliError(t(errors, "noIdToken"), ExitCode.GENERAL, "missing-id-token", {
+      field: "id_token"
+    });
   }
   const parts = tokens.id_token.split(".");
   const payload = parts[1];
   if (!payload) {
-    throw new Error(t(errors, "malformedIdToken"));
+    throw new CliError(t(errors, "malformedIdToken"), ExitCode.GENERAL, "malformed-id-token", {
+      field: "id_token"
+    });
   }
-  const decoded = JSON.parse(Buffer.from(payload, "base64url").toString());
+  let decoded: { sub?: unknown } | null;
+  try {
+    decoded = JSON.parse(Buffer.from(payload, "base64url").toString());
+  } catch {
+    decoded = null;
+  }
+  if (typeof decoded !== "object" || decoded === null) {
+    throw new CliError(t(errors, "malformedIdToken"), ExitCode.GENERAL, "malformed-id-token", {
+      field: "id_token"
+    });
+  }
   if (!decoded.sub) {
-    throw new Error(t(errors, "noUserIdentity"));
+    throw new CliError(t(errors, "noUserIdentity"), ExitCode.GENERAL, "missing-user-identity", {
+      field: "sub"
+    });
   }
   return decoded.sub as string;
 }
@@ -79,7 +103,10 @@ export async function resolveLedgerId(customerGuidOverride?: string): Promise<st
   }
   // Fail loudly instead of silently falling back to the caller's own ledger.
   if (customerGuidOverride) {
-    throw new UsageError(t(errors, "customerFlagEnterpriseOnly"));
+    throw new UsageError(t(errors, "customerFlagEnterpriseOnly"), "customer-flag-unavailable", {
+      flag: "--customer",
+      role
+    });
   }
   const userguid = getUserGuidFromIdToken();
   const data = await apiPost<LedgerSearchResponse>("/ledger/search", {
@@ -88,14 +115,19 @@ export async function resolveLedgerId(customerGuidOverride?: string): Promise<st
   });
 
   if (data.results.length === 0) {
-    throw new Error(t(errors, "noLedger"));
+    throw new CliError(t(errors, "noLedger"), ExitCode.GENERAL, "no-ledger", { ledgerIds: [] });
   }
 
   if (data.results.length > 1) {
     const list = data.results
       .map(r => `  ${r.ledgerId} (${r.email || r.customerName || t(errors, "unknownLedgerOwner")})`)
       .join("\n");
-    throw new Error(t(errors, "multipleLedgers", { ledgers: list }));
+    throw new CliError(
+      t(errors, "multipleLedgers", { ledgers: list }),
+      ExitCode.GENERAL,
+      "multiple-ledgers",
+      { ledgerIds: data.results.map(r => r.ledgerId) }
+    );
   }
 
   return data.results[0].ledgerId;

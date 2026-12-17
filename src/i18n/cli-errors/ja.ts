@@ -23,9 +23,25 @@ export const ja = {
     "再認証が必要です: 自分のアカウントの削除はブラウザーで確認する必要があります。cryptact の Web アプリにサインインし、アカウント設定からアカウントを削除してください。",
   onboardingRequired: "アカウントの初期設定を完了してください: {url}",
   apiUnreachable: "API に接続できませんでした（{method} {path}）: {detail}",
+  serverUnreachable: "{url} に接続できませんでした: {detail}",
+  responseInterrupted: "{url} からのレスポンスが途中で切断されました（{status}）: {detail}",
+  responseInvalid: "{url} からのレスポンスが有効な JSON ではありません（{status}）",
+  fileNotFound: "ファイルが見つかりません: {path}",
+  notAFile: "ファイルではありません: {path}",
+  fileUnreadable: "{path} を読み込めませんでした: {detail}",
+  presignedUrlMissing: "アップロード用の署名付き URL を取得できませんでした。",
+  fileUploadFailed: "ファイルのアップロードに失敗しました（{status}）: {detail}",
+  logoutRevocationFailed:
+    "ローカルのトークンは削除しましたが、サーバー側のセッションの取り消しに失敗しました。もう一度ログアウトしてサーバー側のセッションを取り消してください。",
   apiRequestFailed: "API リクエストに失敗しました（{status} {method} {path}）: {detail}",
+  apiResponseInterrupted:
+    "API のレスポンスが途中で切断されました（{status} {method} {path}）: {detail}",
   apiNonJsonBody: "API から JSON 以外のレスポンスが返されました（{status} {method} {path}）",
   apiErrorCode: "API エラー: {code}",
+  invalidRequest:
+    "API がリクエストを受け付けませんでした。指定した値に誤りがあります（{code}, {status} {method} {path}）。",
+  apiErrorParams: "詳細: {params}",
+  checkFlagsWith: "指定できるフラグの確認: {command}",
   customerFlagEnterpriseOnly: "--customer フラグはエンタープライズアカウントでのみ利用できます。",
   customerNotAccessible:
     "顧客 ID {customerGuid} の顧客にはアクセスできません。`cryptact ledger accessible` で顧客の一覧を確認してください。",
@@ -48,9 +64,18 @@ export const ja = {
   expectedBoolean: "true または false を指定してください（指定値: {value}）",
   expectedNumber: "数値を指定してください（指定値: {value}）",
   expectedJson: "JSON を指定してください（指定値: {value}）",
+  expectedJsonArray: "JSON 配列を指定してください（指定値: {value}）",
+  expectedJsonObject: "JSON オブジェクトを指定してください（指定値: {value}）",
+  forExample: "例: {example}",
+  notOneOf: "{value} は指定できません。指定可能な値: {values}。",
+  notAValue: "{value} は指定できません（全 {count} 件: cryptact reference show {ref}）。",
+  didYouMean: "{matches} のことですか？",
+  enumCheckSkipped:
+    "警告: {flag}: {message} CRYPTACT_CLI_SKIP_ENUM_CHECK=1 のため、そのまま送信します。",
   emptyList: "カンマ区切りで1つ以上の値を指定してください（空の配列は JSON の [] で指定できます）",
   noConnectedExchanges:
     "この台帳には、API が利用可能な取引所が接続されていません。`cryptact exchange key-add` でキーを登録するか、--exchanges を指定してください。",
+  missingRequiredOptions: "必須のオプションが指定されていません: {flags}（参照: {command}）",
   allWithCursor: "--all と {flag} は同時に指定できません。どちらか一方を外してください",
   maxPagesInvalid: "--max-pages には正の整数を指定してください（指定値: ''{value}''）",
   unknownFormat: "不明な --format ''{format}'' です。指定可能な値: table, json, csv"

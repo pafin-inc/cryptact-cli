@@ -30,6 +30,8 @@ export interface OptionDef {
   csvItemKey?: string;
   /** Dispatcher resolves this value at runtime when the flag is absent. */
   runtimeDefault?: "ledgerReportingCcy" | "connectedExchanges";
+  /** Top-level JSON shape the schema requires; checked locally before sending. */
+  jsonShape?: "array" | "object";
   /** Enum flag whose value matches in any case (`jpy` → `JPY`). */
   caseInsensitive?: true;
 }
@@ -190,7 +192,8 @@ export const spec: GroupDef[] = [
             key: "transactions",
             description: "transactions — JSON array",
             required: true,
-            type: "json"
+            type: "json",
+            jsonShape: "array"
           }
         ]
       },
@@ -210,7 +213,8 @@ export const spec: GroupDef[] = [
             description:
               "Transactions to reclassify, each a [chain, txHash] pair — chain is the UPPERCASE chain name as returned by DeFi transactions (e.g. 'ETHEREUM'). — JSON array",
             required: true,
-            type: "json"
+            type: "json",
+            jsonShape: "array"
           },
           {
             flag: "--action <action>",
@@ -250,6 +254,7 @@ export const spec: GroupDef[] = [
               "UPPERCASE chain names to include (e.g. 'ETHEREUM'). — JSON array or comma-separated list (JSON for items containing commas) (contains enums: cryptact reference show chain)",
             required: true,
             type: "json",
+            jsonShape: "array",
             csv: true,
             nestedEnumRefs: ["chain"]
           }
@@ -344,6 +349,7 @@ export const spec: GroupDef[] = [
               "UPPERCASE chain names to search (e.g. 'ETHEREUM'). Each one must sit in `chainFamily`, so 'ETHEREUM' with chainFamily 'SOLANA' is rejected, as is naming a deprecated chain. Omit to search every non-deprecated chain in the family; SOLANA and SUI hold a single chain each and ignore it entirely. — JSON array or comma-separated list (JSON for items containing commas) (contains enums: cryptact reference show chain)",
             required: false,
             type: "json",
+            jsonShape: "array",
             csv: true,
             nestedEnumRefs: ["chain"]
           },
@@ -354,6 +360,7 @@ export const spec: GroupDef[] = [
               "The ledger owner's own wallet addresses, in the chain's own format (hex on EVM); matches transactions any of them took part in. Ignored outside EVM, BITCOIN and CARDANO. — JSON array or comma-separated list (JSON for items containing commas)",
             required: false,
             type: "json",
+            jsonShape: "array",
             csv: true
           },
           {
@@ -363,6 +370,7 @@ export const spec: GroupDef[] = [
               "Contract service names. Ignored on BITCOIN and CARDANO. — JSON array or comma-separated list (JSON for items containing commas)",
             required: false,
             type: "json",
+            jsonShape: "array",
             csv: true
           },
           {
@@ -372,6 +380,7 @@ export const spec: GroupDef[] = [
               "Matches the effective action detail: the user's edit where there is one, the resolved detail otherwise. — JSON array or comma-separated list (JSON for items containing commas) (contains enums: cryptact reference show action-detail)",
             required: false,
             type: "json",
+            jsonShape: "array",
             csv: true,
             nestedEnumRefs: ["action-detail"]
           },
@@ -382,6 +391,7 @@ export const spec: GroupDef[] = [
               "Asset identifiers in the chain's own format: contract address (hex) on EVM, mint (base58) or the literal 'Native SOL' on Solana, denom on Cosmos, coin type on Sui. Ignored on BITCOIN and CARDANO. — JSON array or comma-separated list (JSON for items containing commas)",
             required: false,
             type: "json",
+            jsonShape: "array",
             csv: true
           },
           {
@@ -391,6 +401,7 @@ export const spec: GroupDef[] = [
               "Method IDs (hex), not method names. EVM only. — JSON array or comma-separated list (JSON for items containing commas)",
             required: false,
             type: "json",
+            jsonShape: "array",
             csv: true
           },
           {
@@ -567,6 +578,7 @@ export const spec: GroupDef[] = [
               'Exchange file format IDs to match (any of), e.g. ["bitflyer.All","coincheck.Standard"]. — JSON array or comma-separated list (JSON for items containing commas)',
             required: false,
             type: "json",
+            jsonShape: "array",
             csv: true
           },
           {
@@ -583,6 +595,7 @@ export const spec: GroupDef[] = [
             description: "filter — JSON object (alternative to the dot-path flags above)",
             required: false,
             type: "json",
+            jsonShape: "object",
             ensureObject: true
           },
           {
@@ -622,6 +635,7 @@ export const spec: GroupDef[] = [
               "endpoints — JSON array (contains enums: cryptact reference show exchange_api_endpoint)",
             required: true,
             type: "json",
+            jsonShape: "array",
             nestedEnumRefs: ["exchange_api_endpoint"]
           },
           {
@@ -707,6 +721,7 @@ export const spec: GroupDef[] = [
               "endpoints — JSON array (contains enums: cryptact reference show exchange_api_endpoint)",
             required: true,
             type: "json",
+            jsonShape: "array",
             nestedEnumRefs: ["exchange_api_endpoint"]
           },
           {
@@ -780,6 +795,7 @@ export const spec: GroupDef[] = [
               'DeFi chain IDs to sync together in one job, e.g. ["ethereum", "base"]. Do not combine with exchangeId, subAccount or endpoint. — JSON array or comma-separated list (JSON for items containing commas) (contains enums: cryptact reference show defi_exchange)',
             required: false,
             type: "json",
+            jsonShape: "array",
             csv: true,
             nestedEnumRefs: ["defi_exchange"]
           },
@@ -816,6 +832,7 @@ export const spec: GroupDef[] = [
               "Cancellations, each { exchange, subAccount?, endpoint? }. exchange: a CEX exchange ID like 'binance', or 'defi' for blockchain sync jobs. — JSON array (contains enums: cryptact reference show exchange, cryptact reference show endpoint)",
             required: true,
             type: "json",
+            jsonShape: "array",
             nestedEnumRefs: ["exchange", "endpoint"]
           }
         ]
@@ -956,6 +973,7 @@ export const spec: GroupDef[] = [
               "Restrict the Guardian reports to these instruments. Ignored for every non-Guardian download file. — JSON array or comma-separated list (JSON for items containing commas)",
             required: false,
             type: "json",
+            jsonShape: "array",
             csv: true
           }
         ]
@@ -1124,7 +1142,8 @@ export const spec: GroupDef[] = [
             description:
               "ledger.costBasisOptions — JSON object (alternative to the dot-path flags above)",
             required: false,
-            type: "json"
+            type: "json",
+            jsonShape: "object"
           },
           {
             flag: "--ledger.defi-translator <defi-translator>",
@@ -1299,7 +1318,8 @@ export const spec: GroupDef[] = [
             key: "ledger",
             description: "ledger — JSON object (alternative to the dot-path flags above)",
             required: false,
-            type: "json"
+            type: "json",
+            jsonShape: "object"
           }
         ]
       }
@@ -1307,6 +1327,7 @@ export const spec: GroupDef[] = [
   },
   {
     name: "live-view",
+    description: "Live exchange positions and snapshots",
     commands: [
       {
         name: "enable",
@@ -1353,6 +1374,7 @@ export const spec: GroupDef[] = [
             description:
               'Exchange accounts to read, as `[{ exchange, subAccount? }]` (e.g. [{"exchange":"binance"},{"exchange":"kraken","subAccount":"trading"}]). Omit `subAccount` for the main account. — JSON array, or a comma-separated list with one exchange per item (defaults to every connected exchange account whose API is still supported; unused with --snapshot-timestamp)',
             type: "json",
+            jsonShape: "array",
             csv: true,
             csvItemKey: "exchange",
             runtimeDefault: "connectedExchanges"
@@ -1475,7 +1497,8 @@ export const spec: GroupDef[] = [
             key: "subscriptions",
             description: "subscriptions — JSON object (alternative to the dot-path flags above)",
             required: false,
-            type: "json"
+            type: "json",
+            jsonShape: "object"
           }
         ]
       }
@@ -1502,7 +1525,8 @@ export const spec: GroupDef[] = [
             description:
               "Full request payload as JSON (this route's request schema is a union of shapes)",
             required: true,
-            type: "json"
+            type: "json",
+            jsonShape: "object"
           }
         ]
       },
@@ -1613,6 +1637,7 @@ export const spec: GroupDef[] = [
               "efis — JSON array or comma-separated list (JSON for items containing commas)",
             required: false,
             type: "json",
+            jsonShape: "array",
             csv: true
           },
           {
@@ -1634,7 +1659,8 @@ export const spec: GroupDef[] = [
             key: "period",
             description: "period — JSON object (alternative to the dot-path flags above)",
             required: false,
-            type: "json"
+            type: "json",
+            jsonShape: "object"
           },
           {
             flag: "--sub-ids <json>",
@@ -1643,6 +1669,7 @@ export const spec: GroupDef[] = [
               "subIds — JSON array or comma-separated list (JSON for items containing commas)",
             required: false,
             type: "json",
+            jsonShape: "array",
             csv: true
           },
           {
@@ -1657,7 +1684,8 @@ export const spec: GroupDef[] = [
             key: "transaction",
             description: "transaction — JSON object (alternative to the dot-path flags above)",
             required: false,
-            type: "json"
+            type: "json",
+            jsonShape: "object"
           }
         ]
       },
@@ -1790,7 +1818,8 @@ export const spec: GroupDef[] = [
             description:
               "The transaction to edit. uuid identifies the row; other keys are the backend's short forms: act (action), bc/cc (base/counter currency), fc (fee currency), vol, prc (price), fee, ts (timestamp), comment. — JSON object (alternative to the dot-path flags above)",
             required: false,
-            type: "json"
+            type: "json",
+            jsonShape: "object"
           }
         ]
       },
@@ -1839,7 +1868,8 @@ export const spec: GroupDef[] = [
             description:
               "The target: { uuid, ts } — JSON object (alternative to the dot-path flags above)",
             required: false,
-            type: "json"
+            type: "json",
+            jsonShape: "object"
           }
         ]
       },
@@ -1980,6 +2010,7 @@ export const spec: GroupDef[] = [
               "Actions to match; [] = any. — JSON array or comma-separated list (JSON for items containing commas) (contains enums: cryptact reference show transaction_action)",
             required: false,
             type: "json",
+            jsonShape: "array",
             csv: true,
             nestedEnumRefs: ["transaction_action"]
           },
@@ -1990,6 +2021,7 @@ export const spec: GroupDef[] = [
               "Fee currency symbols to match; [] = any. — JSON array or comma-separated list (JSON for items containing commas)",
             required: false,
             type: "json",
+            jsonShape: "array",
             csv: true
           },
           {
@@ -1998,7 +2030,8 @@ export const spec: GroupDef[] = [
             description:
               "Rows carrying any of these feedback codes. Ignored when hasError is set. — JSON array",
             required: false,
-            type: "json"
+            type: "json",
+            jsonShape: "array"
           },
           {
             flag: "--filter.from <from>",
@@ -2048,6 +2081,7 @@ export const spec: GroupDef[] = [
               "Sort keys, applied in order. Omitted = newest first (ts DESC). — JSON array (contains enums: cryptact reference show column, cryptact reference show sort-order)",
             required: false,
             type: "json",
+            jsonShape: "array",
             nestedEnumRefs: ["column", "sort-order"]
           },
           {
@@ -2057,6 +2091,7 @@ export const spec: GroupDef[] = [
               "Pairs to match, as in each row's `pair` value; [] = any. — JSON array or comma-separated list (JSON for items containing commas)",
             required: false,
             type: "json",
+            jsonShape: "array",
             csv: true
           },
           {
@@ -2066,6 +2101,7 @@ export const spec: GroupDef[] = [
               "Source labels, matched exactly against each row's `src` value; [] = any. — JSON array or comma-separated list (JSON for items containing commas)",
             required: false,
             type: "json",
+            jsonShape: "array",
             csv: true
           },
           {
@@ -2101,6 +2137,7 @@ export const spec: GroupDef[] = [
               "Search criteria. Only ledgerId is required: omitted source/action/pair/feeCurrency match any value, omitted from/to set no bound, and orderBy defaults to newest first ([{column:'ts',order:'DESC'}]). sourceMode 'include' (default) keeps only the listed sources, 'exclude' hides them. from/to: ISO date or null. — JSON object (alternative to the dot-path flags above)",
             required: false,
             type: "json",
+            jsonShape: "object",
             ensureObject: true
           },
           {
@@ -2192,6 +2229,7 @@ export const spec: GroupDef[] = [
   },
   {
     name: "wallet",
+    description: "DeFi wallet addresses",
     commands: [
       {
         name: "add",
@@ -2259,6 +2297,7 @@ export const spec: GroupDef[] = [
               "chains — JSON array or comma-separated list (JSON for items containing commas) (contains enums: cryptact reference show defi_exchange)",
             required: true,
             type: "json",
+            jsonShape: "array",
             csv: true,
             nestedEnumRefs: ["defi_exchange"]
           }

@@ -22,9 +22,25 @@ export const fr = {
     "Nouvelle authentification requise : la suppression de votre propre compte doit être confirmée dans le navigateur. Connectez-vous à l’application web cryptact, ouvrez les paramètres du compte et supprimez-y votre compte.",
   onboardingRequired: "Terminez la configuration de votre compte : {url}",
   apiUnreachable: "Impossible de joindre l’API ({method} {path}) : {detail}",
+  serverUnreachable: "Impossible de joindre {url} : {detail}",
+  responseInterrupted: "La réponse de {url} a été interrompue ({status}) : {detail}",
+  responseInvalid: "La réponse de {url} n’est pas un JSON valide ({status})",
+  fileNotFound: "Fichier introuvable : {path}",
+  notAFile: "Ce n’est pas un fichier : {path}",
+  fileUnreadable: "Impossible de lire {path} : {detail}",
+  presignedUrlMissing: "Impossible d’obtenir l’URL présignée de téléversement.",
+  fileUploadFailed: "Échec du téléversement du fichier ({status}) : {detail}",
+  logoutRevocationFailed:
+    "Les jetons locaux ont été supprimés, mais la révocation de la session côté serveur a échoué. Relancez la déconnexion pour révoquer la session côté serveur.",
   apiRequestFailed: "Échec de la requête API ({status} {method} {path}) : {detail}",
+  apiResponseInterrupted:
+    "La réponse de l’API a été interrompue ({status} {method} {path}) : {detail}",
   apiNonJsonBody: "L’API a renvoyé un corps non JSON ({status} {method} {path})",
   apiErrorCode: "Erreur API : {code}",
+  invalidRequest:
+    "L’API a rejeté la requête : une ou plusieurs valeurs ne sont pas valides ({code}, {status} {method} {path}).",
+  apiErrorParams: "Détails : {params}",
+  checkFlagsWith: "Vérifiez les options avec : {command}",
   customerFlagEnterpriseOnly:
     "L’option --customer est disponible uniquement pour les comptes entreprise.",
   customerNotAccessible:
@@ -50,11 +66,21 @@ export const fr = {
   expectedBoolean: "true ou false attendu, valeur reçue : {value}",
   expectedNumber: "Nombre attendu, valeur reçue : {value}",
   expectedJson: "JSON attendu, valeur reçue : {value}",
+  expectedJsonArray: "Tableau JSON attendu, valeur reçue : {value}",
+  expectedJsonObject: "Objet JSON attendu, valeur reçue : {value}",
+  forExample: "p. ex. {example}",
+  notOneOf: "{value} ne fait pas partie des valeurs acceptées : {values}.",
+  notAValue:
+    "{value} n’est pas une valeur valide (les {count} valeurs : cryptact reference show {ref}).",
+  didYouMean: "Vouliez-vous dire {matches} ?",
+  enumCheckSkipped:
+    "Avertissement : {flag} : {message} Envoi quand même (CRYPTACT_CLI_SKIP_ENUM_CHECK=1).",
   allWithCursor: "--all ne peut pas être combiné avec {flag} : retirez l’une des deux options",
   emptyList:
     "Au moins un élément séparé par des virgules est attendu ; passez [] pour un tableau JSON vide",
   noConnectedExchanges:
     "Aucune plateforme d’échange dont l’API est prise en charge n’est connectée à ce registre. Ajoutez une clé avec `cryptact exchange key-add`, ou passez --exchanges.",
+  missingRequiredOptions: "Options requises manquantes : {flags} (voir : {command})",
   maxPagesInvalid: "--max-pages attend un entier positif, valeur reçue : ''{value}''",
   unknownFormat: "--format ''{format}'' inconnu. Valeurs prises en charge : table, json, csv"
 } satisfies Messages<typeof en>;

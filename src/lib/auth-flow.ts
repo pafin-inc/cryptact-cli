@@ -3,7 +3,7 @@ import * as http from "http";
 import type * as net from "net";
 import { errors } from "../i18n/cli-errors";
 import { getConfig } from "./config";
-import { AuthError } from "./errors";
+import { AuthError, fetchOrTransportError, readOrTransportError } from "./errors";
 import { t } from "./i18n";
 import { info, success } from "./output";
 import { StoredTokens, saveTokens } from "./token-store";
@@ -48,7 +48,9 @@ function startCallbackServer(expectedState: string): Promise<{
         res.writeHead(302, { Location: resultUrl.toString() });
         res.end();
         server.close();
-        rejectResult(new AuthError(`OAuth error: ${error}`));
+        rejectResult(
+          new AuthError(`OAuth error: ${error}`, "oauth-callback-error", { providerError: error })
+        );
         return;
       }
 
@@ -57,7 +59,13 @@ function startCallbackServer(expectedState: string): Promise<{
         res.writeHead(302, { Location: resultUrl.toString() });
         res.end();
         server.close();
-        rejectResult(new AuthError("Invalid OAuth callback: missing code or state mismatch"));
+        rejectResult(
+          new AuthError(
+            "Invalid OAuth callback: missing code or state mismatch",
+            "invalid-oauth-callback",
+            { missingCode: !code, stateMismatch: state !== expectedState }
+          )
+        );
         return;
       }
 
@@ -84,7 +92,9 @@ function startCallbackServer(expectedState: string): Promise<{
     // Timeout after 2 minutes
     const timeout = setTimeout(() => {
       server.close();
-      rejectResult(new AuthError("Login timed out after 2 minutes"));
+      rejectResult(
+        new AuthError("Login timed out after 2 minutes", "login-timeout", { timeoutSeconds: 120 })
+      );
     }, 120_000);
 
     // Don't let the timer keep the process alive on its own
@@ -111,23 +121,44 @@ async function exchangeCodeForTokens(
     code_verifier: codeVerifier
   });
 
-  const res = await fetch(`${config.hydraHost}/oauth2/token`, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: body.toString()
-  });
+  const request = { url: `${config.hydraHost}/oauth2/token`, method: "POST" };
+  const res = await fetchOrTransportError(
+    request.url,
+    {
+      method: request.method,
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: body.toString()
+    },
+    "auth-server-unreachable"
+  );
 
   if (!res.ok) {
-    const text = await res.text();
-    throw new AuthError(t(errors, "tokenExchangeFailed", { status: res.status, detail: text }));
+    const text = await readOrTransportError(
+      res,
+      r => r.text(),
+      request,
+      "auth-response-interrupted"
+    );
+    throw new AuthError(
+      t(errors, "tokenExchangeFailed", { status: res.status, detail: text }),
+      "token-exchange-failed",
+      { status: res.status }
+    );
   }
 
-  const data = (await res.json()) as {
-    access_token: string;
-    refresh_token: string;
-    expires_in: number;
-    id_token?: string;
-  };
+  const data = await readOrTransportError(
+    res,
+    r =>
+      r.json() as Promise<{
+        access_token: string;
+        refresh_token: string;
+        expires_in: number;
+        id_token?: string;
+      }>,
+    request,
+    "auth-response-interrupted",
+    "auth-response-invalid"
+  );
 
   return {
     access_token: data.access_token,
@@ -145,11 +176,15 @@ export async function refreshAccessToken(refreshToken: string): Promise<StoredTo
     client_id: config.clientId
   });
 
-  const res = await fetch(`${config.hydraHost}/oauth2/token`, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: body.toString()
-  });
+  const res = await fetchOrTransportError(
+    `${config.hydraHost}/oauth2/token`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: body.toString()
+    },
+    "auth-server-unreachable"
+  );
 
   if (!res.ok) {
     const text = await res.text();
@@ -178,11 +213,15 @@ export async function revokeToken(refreshToken: string): Promise<void> {
     client_id: config.clientId
   });
 
-  const res = await fetch(`${config.hydraHost}/oauth2/revoke`, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: body.toString()
-  });
+  const res = await fetchOrTransportError(
+    `${config.hydraHost}/oauth2/revoke`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: body.toString()
+    },
+    "auth-server-unreachable"
+  );
 
   if (!res.ok) {
     const text = await res.text();
@@ -193,10 +232,14 @@ export async function revokeToken(refreshToken: string): Promise<void> {
 export async function revokeConsent(accessToken: string): Promise<void> {
   const config = getConfig();
 
-  const res = await fetch(`${config.pafinUrl}/api/login/oauth-consent-revoke`, {
-    method: "POST",
-    headers: { Authorization: accessToken }
-  });
+  const res = await fetchOrTransportError(
+    `${config.pafinUrl}/api/login/oauth-consent-revoke`,
+    {
+      method: "POST",
+      headers: { Authorization: accessToken }
+    },
+    "auth-server-unreachable"
+  );
 
   if (!res.ok) {
     const text = await res.text();

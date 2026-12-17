@@ -1,15 +1,64 @@
 import { Command } from "commander";
 import * as fs from "fs";
 import * as path from "path";
+import { errors } from "../../../i18n/cli-errors";
 import { apiPost } from "../../../lib/api-client";
-import { ExitCode } from "../../../lib/errors";
-import { error, isJsonMode, printJson, success } from "../../../lib/output";
+import {
+  CliError,
+  ExitCode,
+  fetchOrTransportError,
+  NetworkError,
+  readOrTransportError,
+  UsageError
+} from "../../../lib/errors";
+import { t } from "../../../lib/i18n";
+import { isJsonMode, printJson, success } from "../../../lib/output";
 
 interface FileUploadOptions {
   exchangeFileId?: string;
   subId?: string;
   password?: string;
   timezone?: string;
+}
+
+/** Reads the file to upload, with typed errors before any request: exit 4 for a missing
+ *  path or a directory, exit 1 for any other filesystem failure (e.g. `EACCES`). */
+function readUploadFile(filePath: string) {
+  let stat: fs.Stats;
+  try {
+    stat = fs.statSync(filePath);
+  } catch (err) {
+    if (isErrnoCode(err, "ENOENT") || isErrnoCode(err, "ENOTDIR")) {
+      throw new UsageError(t(errors, "fileNotFound", { path: filePath }), "file-not-found", {
+        path: filePath
+      });
+    }
+    throw fileUnreadable(filePath, err);
+  }
+  if (!stat.isFile()) {
+    throw new UsageError(t(errors, "notAFile", { path: filePath }), "not-a-file", {
+      path: filePath
+    });
+  }
+  try {
+    return fs.readFileSync(filePath);
+  } catch (err) {
+    throw fileUnreadable(filePath, err);
+  }
+}
+
+function isErrnoCode(err: unknown, code: string): boolean {
+  return err instanceof Error && (err as NodeJS.ErrnoException).code === code;
+}
+
+function fileUnreadable(filePath: string, err: unknown): CliError {
+  const reason = err instanceof Error ? err.message : String(err);
+  return new CliError(
+    t(errors, "fileUnreadable", { path: filePath, detail: reason }),
+    ExitCode.GENERAL,
+    "file-unreadable",
+    { path: filePath, reason }
+  );
 }
 
 export async function handler({
@@ -24,13 +73,7 @@ export async function handler({
   cmd: Command;
 }): Promise<void> {
   const filePath = path.resolve(args.file);
-  if (!fs.existsSync(filePath)) {
-    error(`File not found: ${filePath}`);
-    process.exitCode = ExitCode.BAD_PARAMS;
-    return;
-  }
-
-  const fileBuffer = fs.readFileSync(filePath);
+  const fileBuffer = readUploadFile(filePath);
   const fileName = path.basename(filePath);
   const fileSize = fileBuffer.byteLength;
 
@@ -55,9 +98,14 @@ export async function handler({
 
   const presigned = preUpload.results?.[0];
   if (!presigned) {
-    error("Failed to get presigned upload URL.");
-    process.exitCode = ExitCode.GENERAL;
-    return;
+    throw new CliError(
+      t(errors, "presignedUrlMissing"),
+      ExitCode.GENERAL,
+      "presigned-url-missing",
+      {
+        route: "/exchange-file/pre-upload"
+      }
+    );
   }
 
   // Step 2: Upload to S3 via multipart form
@@ -67,12 +115,24 @@ export async function handler({
   }
   formData.append("file", new Blob([fileBuffer]), fileName);
 
-  const s3Res = await fetch(presigned.url, { method: "POST", body: formData });
+  const s3Res = await fetchOrTransportError(
+    presigned.url,
+    { method: "POST", body: formData },
+    "file-upload-unreachable"
+  );
   if (!s3Res.ok) {
-    const text = await s3Res.text();
-    error(`S3 upload failed (${s3Res.status}): ${text}`);
-    process.exitCode = ExitCode.NETWORK;
-    return;
+    // A complete S3 error is exit 5 below; one whose body drops is a transport failure (exit 1).
+    const text = await readOrTransportError(
+      s3Res,
+      r => r.text(),
+      { url: presigned.url, method: "POST" },
+      "file-upload-interrupted"
+    );
+    throw new NetworkError(
+      t(errors, "fileUploadFailed", { status: s3Res.status, detail: text }),
+      "file-upload-failed",
+      { status: s3Res.status, body: text }
+    );
   }
 
   // Step 3: Post-upload — notify backend

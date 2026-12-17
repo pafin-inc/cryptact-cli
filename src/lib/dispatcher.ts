@@ -19,7 +19,7 @@
 import { type CommandDef, deprecatedApiExchanges, type OptionDef } from "../cli-spec";
 import { errors } from "../i18n/cli-errors";
 import { apiDelete, apiGet, apiPost, apiPut } from "./api-client";
-import { CliError } from "./errors";
+import { CliError, ExitCode } from "./errors";
 import { t } from "./i18n";
 import { getUserInfo, resolveEnterpriseContext } from "./resolve-enterprise";
 import { ownUserguid } from "./token-store";
@@ -282,7 +282,14 @@ const RUNTIME_DEFAULTS: Record<
     const exchanges = (keyInfos ?? [])
       .filter(({ exchange }) => !deprecatedApiExchanges.includes(exchange))
       .map(({ exchange, subAccount }) => ({ exchange, subAccount }));
-    if (exchanges.length === 0) throw new CliError(t(errors, "noConnectedExchanges"));
+    if (exchanges.length === 0) {
+      throw new CliError(
+        t(errors, "noConnectedExchanges"),
+        ExitCode.GENERAL,
+        "no-connected-exchanges",
+        { ledgerId }
+      );
+    }
     return exchanges;
   }
 };

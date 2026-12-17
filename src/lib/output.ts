@@ -1,7 +1,7 @@
 import { Command } from "commander";
 import { errors } from "../i18n/cli-errors";
 import { ColorName, c, FormatterInput } from "./colors";
-import { CliError, UsageError } from "./errors";
+import { type CliError, type CliWarning, UsageError } from "./errors";
 import { t } from "./i18n";
 
 /** Sentinel value the backend returns for masked/hidden numeric fields. */
@@ -189,13 +189,35 @@ export function error(message: string): void {
 }
 
 /** Print a `CliError` as structured JSON on stderr, so a script can branch on
- *  `error.code` instead of parsing prose. Mirrors the API's own error envelope. */
+ *  `error.code` instead of parsing prose. `error.detail` is a context object for
+ *  local failures or the raw response string when supplied by the API client. */
 export function printErrorJson(err: CliError): void {
-  const payload: { success: false; error: { message: string; code?: string } } = {
+  const warnings = heldWarnings.splice(0);
+  const payload = {
     success: false,
-    error: err.code ? { message: err.message, code: err.code } : { message: err.message }
+    error: {
+      message: err.message,
+      ...(err.code ? { code: err.code } : {}),
+      ...(err.detail !== undefined ? { detail: err.detail } : {})
+    },
+    ...(warnings.length > 0 ? { warnings } : {})
   };
   console.error(JSON.stringify(payload, null, 2));
+}
+
+/** Warnings held back in JSON mode until the command's outcome is known. */
+const heldWarnings: CliWarning[] = [];
+
+/** Print input warnings on stderr. In JSON mode they are held instead, so a failure
+ *  carries them inside its error envelope and stderr stays one JSON document. */
+export function reportWarnings(warnings: readonly CliWarning[], cmd: Command): void {
+  if (isJsonMode(cmd)) heldWarnings.push(...warnings);
+  else for (const w of warnings) process.stderr.write(`${w.message}\n`);
+}
+
+/** After a successful JSON-mode command: stdout holds the result, so print what was held. */
+export function flushHeldWarnings(): void {
+  for (const w of heldWarnings.splice(0)) process.stderr.write(`${w.message}\n`);
 }
 
 /** Print a warning message */
@@ -221,7 +243,15 @@ export function getOutputFormat(cmd: Command): OutputFormat {
     if (typeof opts.format === "string") {
       const format = opts.format.toLowerCase();
       if (format === "table" || format === "json" || format === "csv") return format;
-      throw new UsageError(t(errors, "unknownFormat", { format: opts.format }));
+      throw new UsageError(
+        t(errors, "unknownFormat", { format: opts.format }),
+        "invalid-output-format",
+        {
+          flag: "--format",
+          value: opts.format,
+          expected: ["table", "json", "csv"]
+        }
+      );
     }
     current = current.parent;
   }

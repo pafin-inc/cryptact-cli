@@ -20,9 +20,30 @@ export const en = {
     "Re-authentication required: deleting your own account must be confirmed in the browser. Sign in to the cryptact web app, open account settings and delete your account there.",
   onboardingRequired: "Finish setting up your account: {url}",
   apiUnreachable: "Could not reach the API ({method} {path}): {detail}",
+  /** A login, logout or file-upload request that never got an answer (DNS, reset, timeout). */
+  serverUnreachable: "Could not reach {url}: {detail}",
+  /** A login or file-upload response whose connection dropped after the headers. */
+  responseInterrupted: "Response from {url} was interrupted ({status}): {detail}",
+  /** A complete login response whose body is empty or not the expected JSON. */
+  responseInvalid: "Response from {url} was not valid JSON ({status})",
+  fileNotFound: "File not found: {path}",
+  notAFile: "Not a file: {path}",
+  fileUnreadable: "Could not read {path}: {detail}",
+  presignedUrlMissing: "Failed to get presigned upload URL.",
+  fileUploadFailed: "File upload failed ({status}): {detail}",
+  logoutRevocationFailed:
+    "Local tokens were cleared, but server-side session revocation failed. Retry logout to revoke the server-side session.",
   apiRequestFailed: "API request failed ({status} {method} {path}): {detail}",
+  apiResponseInterrupted: "API response was interrupted ({status} {method} {path}): {detail}",
   apiNonJsonBody: "API returned a non-JSON body ({status} {method} {path})",
   apiErrorCode: "API error: {code}",
+  /** The API rejected the request's values; its response does not name the field. */
+  invalidRequest:
+    "The API rejected the request: one or more values are invalid ({code}, {status} {method} {path}).",
+  /** `params` is the JSON `error.params` object from the API response. */
+  apiErrorParams: "Details: {params}",
+  /** `command` is the full help command, e.g. `cryptact settings update --help`. */
+  checkFlagsWith: "Check the flags with: {command}",
   customerFlagEnterpriseOnly: "The --customer flag is only available for enterprise accounts.",
   /** `customerGuid` is the value passed to `--customer`. */
   customerNotAccessible:
@@ -53,9 +74,24 @@ export const en = {
   expectedBoolean: "Expected true or false, got {value}",
   expectedNumber: "Expected a number, got {value}",
   expectedJson: "Expected JSON, got {value}",
+  expectedJsonArray: "Expected a JSON array, got {value}",
+  expectedJsonObject: "Expected a JSON object, got {value}",
+  /** `example` is a sample value for the flag. */
+  forExample: "e.g. {example}",
+  /** `values` is the comma-separated list of every accepted value. */
+  notOneOf: "{value} is not one of: {values}.",
+  /** For long value lists; `count` is how many values the list `ref` holds. */
+  notAValue: "{value} is not a valid value (all {count}: cryptact reference show {ref}).",
+  /** `matches` is a comma-separated list of close values or names. */
+  didYouMean: "Did you mean {matches}?",
+  /** `message` is the rejection (e.g. `"de" is not one of: en, ja, fr, ko`); the value is sent anyway. */
+  enumCheckSkipped:
+    "Warning: {flag}: {message} Sending it anyway (CRYPTACT_CLI_SKIP_ENUM_CHECK=1).",
   emptyList: "Expected at least one comma-separated item; pass [] for an empty JSON array",
   noConnectedExchanges:
     "No exchange with a supported API is connected to this ledger. Add a key with `cryptact exchange key-add`, or pass --exchanges.",
+  /** `flags` is the comma-separated list of missing flags; `command` the help command. */
+  missingRequiredOptions: "Missing required options: {flags} (see: {command})",
   allWithCursor: "--all cannot be combined with {flag}: drop one of them",
   maxPagesInvalid: "--max-pages expects a positive integer, got ''{value}''",
   unknownFormat: "Unknown --format ''{format}''. Supported: table, json, csv"

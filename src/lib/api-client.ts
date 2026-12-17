@@ -2,14 +2,20 @@ import { errors } from "../i18n/cli-errors";
 import { refreshAccessToken } from "./auth-flow";
 import { getConfig, version } from "./config";
 import {
+  API_ERROR_CODE,
   ApiError,
   AuthError,
   ConsentRequiredError,
+  GENERAL_INVALID_REQUEST_CODE,
   LEGAL_CONSENT_REQUIRED_CODE,
   NetworkError,
+  NOT_LOGGED_IN_CODE,
+  RATE_LIMITED_CODE,
   RateLimitError,
   REAUTH_REQUIRED_CODE,
-  ReauthRequiredError
+  ReauthRequiredError,
+  SESSION_EXPIRED_CODE,
+  UNAUTHORIZED_CODE
 } from "./errors";
 import { t } from "./i18n";
 import { loadTokens, StoredTokens, saveTokens } from "./token-store";
@@ -34,19 +40,39 @@ function errorCodeFromParsed(data: unknown): string | undefined {
   return typeof code === "string" ? code : undefined;
 }
 
-/** Best-effort read of `error.code` from a raw error body; `undefined` for non-JSON bodies. */
-function errorCodeFromBody(text: string): string | undefined {
+function parseBody(text: string): unknown {
   try {
-    return errorCodeFromParsed(JSON.parse(text));
+    return JSON.parse(text);
   } catch {
     return undefined;
+  }
+}
+
+/** `error.params` of a parsed error body, when it holds anything. */
+function errorParamsFromParsed(data: unknown): Record<string, unknown> | undefined {
+  if (!isRecord(data) || !isRecord(data.error) || !isRecord(data.error.params)) return undefined;
+  return Object.keys(data.error.params).length > 0 ? data.error.params : undefined;
+}
+
+/** Reads the body once. A connection dropped after the headers is a transport failure:
+ *  a typed `NetworkError`, so `--json` gets an envelope and a GET retries. */
+async function readBody(res: Response, method: string, path: string): Promise<string> {
+  try {
+    return await res.text();
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : String(err);
+    throw new NetworkError(
+      t(errors, "apiResponseInterrupted", { status: res.status, method, path, detail: reason }),
+      "api-response-interrupted",
+      { status: res.status, method, path, reason }
+    );
   }
 }
 
 async function getValidToken(): Promise<string> {
   const tokens = loadTokens();
   if (!tokens) {
-    throw new AuthError(t(errors, "notLoggedIn"));
+    throw new AuthError(t(errors, "notLoggedIn"), NOT_LOGGED_IN_CODE, {});
   }
 
   const now = Math.floor(Date.now() / 1000);
@@ -56,7 +82,7 @@ async function getValidToken(): Promise<string> {
     try {
       refreshed = await refreshAccessToken(tokens.refresh_token);
     } catch {
-      throw new AuthError(t(errors, "sessionExpired"));
+      throw new AuthError(t(errors, "sessionExpired"), SESSION_EXPIRED_CODE, {});
     }
     // Hydra may omit `id_token` on a refresh response; keep the previous one so
     // the `sub`-derived defaults (`ownUserguid`, enterprise lookup) survive a refresh.
@@ -91,17 +117,20 @@ async function requestOnce<T>(method: string, path: string, body?: unknown): Pro
       body: body ? JSON.stringify(body) : undefined
     });
   } catch (err) {
+    const reason = err instanceof Error ? err.message : String(err);
     throw new NetworkError(
-      t(errors, "apiUnreachable", {
-        method,
-        path,
-        detail: err instanceof Error ? err.message : String(err)
-      })
+      t(errors, "apiUnreachable", { method, path, detail: reason }),
+      "api-unreachable",
+      { method, path, reason }
     );
   }
 
+  if (res.status === 204) return {} as unknown as T;
+
+  const text = await readBody(res, method, path);
   if (!res.ok) {
-    const text = await res.text();
+    const parsed = parseBody(text);
+    const code = errorCodeFromParsed(parsed);
     const message = t(errors, "apiRequestFailed", {
       status: res.status,
       method,
@@ -111,30 +140,44 @@ async function requestOnce<T>(method: string, path: string, body?: unknown): Pro
     // 401 only: the session is bad and `auth login` fixes it. A 403 means the
     // account lacks permission — re-logging in changes nothing, so it stays an
     // ApiError.
-    if (res.status === 401) throw new AuthError(message);
-    if (res.status === 429) throw new RateLimitError(message);
-    if (res.status === 403 && errorCodeFromBody(text) === LEGAL_CONSENT_REQUIRED_CODE) {
-      throw new ConsentRequiredError(res.status);
+    // The raw body is the API's error JSON (or a proxy page), never a token.
+    if (res.status === 401) throw new AuthError(message, code ?? UNAUTHORIZED_CODE, text);
+    if (res.status === 429) throw new RateLimitError(message, code ?? RATE_LIMITED_CODE, text);
+    if (res.status === 403 && code === LEGAL_CONSENT_REQUIRED_CODE) {
+      throw new ConsentRequiredError(res.status, text);
     }
-    if (res.status === 403 && errorCodeFromBody(text) === REAUTH_REQUIRED_CODE) {
-      throw new ReauthRequiredError(res.status);
+    if (res.status === 403 && code === REAUTH_REQUIRED_CODE) {
+      throw new ReauthRequiredError(res.status, text);
     }
-    throw new ApiError(message, res.status);
+    if (code === GENERAL_INVALID_REQUEST_CODE) {
+      // The body says no more than the code (plus params, when the API kept any).
+      const params = errorParamsFromParsed(parsed);
+      const readable = t(errors, "invalidRequest", { code, status: res.status, method, path });
+      throw new ApiError(
+        params
+          ? `${readable} ${t(errors, "apiErrorParams", { params: JSON.stringify(params) })}`
+          : readable,
+        res.status,
+        code,
+        text
+      );
+    }
+    throw new ApiError(message, res.status, code ?? API_ERROR_CODE, text);
   }
 
-  if (res.status === 204) return {} as unknown as T;
-
-  let data: unknown;
-  try {
-    data = await res.json();
-  } catch {
+  const data = parseBody(text);
+  if (data === undefined) {
     // Proxy error page or empty body — not an API response. NetworkError, not
     // ApiError: isRetryable() gates on `status >= 500`, so a 2xx ApiError never retries.
-    throw new NetworkError(t(errors, "apiNonJsonBody", { status: res.status, method, path }));
+    throw new NetworkError(
+      t(errors, "apiNonJsonBody", { status: res.status, method, path }),
+      "api-non-json-body",
+      { status: res.status, method, path }
+    );
   }
   if (isApiError(data)) {
-    const errCode = data.error?.code || "UNKNOWN";
-    throw new ApiError(t(errors, "apiErrorCode", { code: errCode }), res.status);
+    const errCode = errorCodeFromParsed(data) || API_ERROR_CODE;
+    throw new ApiError(t(errors, "apiErrorCode", { code: errCode }), res.status, errCode, text);
   }
 
   return data as T;

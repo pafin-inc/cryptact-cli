@@ -7,12 +7,14 @@
  *   - `parseOptionValue` failures surfacing as `UsageError` (exit 4) naming the
  *     offending flag,
  *   - the `--execute` gate on destructive commands,
- *   - comma-separated lists on array flags and opt-in case-insensitive enum values.
+ *   - comma-separated lists on array flags and opt-in case-insensitive enum values,
+ *   - enum values and JSON shapes checked locally, before any auth or network.
  */
 import { enumRegistry, type OptionDef } from "../cli-spec";
 import { errors } from "../i18n/cli-errors";
-import { UsageError } from "./errors";
+import { type CliWarning, UsageError } from "./errors";
 import { t } from "./i18n";
+import { closestMatches } from "./suggest";
 
 export function parseOptionValue(
   raw: unknown,
@@ -81,6 +83,55 @@ function canonicalEnumValue(value: unknown, enumRef: string | undefined): unknow
   return matches.length === 1 ? matches[0] : value;
 }
 
+/** Enums up to this size list every value in the rejection; longer ones point at `reference show`. */
+const INLINE_VALUES_MAX = 15;
+
+/** The message and context for an invalid enum value; `undefined` when it is accepted. */
+function enumRejection(value: unknown, ref: string | undefined) {
+  const values = ref ? enumRegistry[ref] : undefined;
+  if (!ref || !values || value === null || value === undefined) return undefined;
+  if (values.includes(value as string | number)) return undefined;
+  const shown = JSON.stringify(value);
+  const message =
+    values.length <= INLINE_VALUES_MAX
+      ? t(errors, "notOneOf", { value: shown, values: values.map(String).join(", ") })
+      : t(errors, "notAValue", { value: shown, count: values.length, ref });
+  const matches =
+    typeof value === "string"
+      ? closestMatches(
+          value,
+          values.filter((v): v is string => typeof v === "string")
+        )
+      : [];
+  return {
+    message:
+      matches.length > 0
+        ? `${message} ${t(errors, "didYouMean", { matches: matches.join(", ") })}`
+        : message,
+    detail: { value, expected: values, suggestions: matches }
+  };
+}
+
+/** Why a JSON flag's value has the wrong top-level shape (array vs object); else `undefined`. */
+function jsonShapeRejection(parsed: unknown, raw: unknown, opt: OptionDef): string | undefined {
+  // `null` is left to the API: some array/object fields are nullable.
+  if (!opt.jsonShape || parsed === null) return undefined;
+  const isArray = Array.isArray(parsed);
+  const isObject = typeof parsed === "object" && !isArray;
+  if (opt.jsonShape === "array" ? isArray : isObject) return undefined;
+  const value = JSON.stringify(raw);
+  const message = t(
+    errors,
+    opt.jsonShape === "array" ? "expectedJsonArray" : "expectedJsonObject",
+    {
+      value
+    }
+  );
+  return opt.example
+    ? `${message} (${t(errors, "forExample", { example: opt.example })})`
+    : message;
+}
+
 export function optionKeyFromFlag(flag: string): string {
   const m = flag.match(/--(\S+?)(?:\s+<[^>]+>)?(?:\s|$)/);
   if (!m) throw new Error(`Cannot parse flag: ${flag}`);
@@ -97,6 +148,8 @@ export interface ParsedFlags {
   flags: Record<string, unknown>;
   /** CLI-only values surfaced to runtime hooks, never sent to the API. */
   locals: Record<string, unknown>;
+  /** Enum rejections downgraded by `CRYPTACT_CLI_SKIP_ENUM_CHECK=1`; the caller prints them. */
+  warnings: CliWarning[];
 }
 
 /**
@@ -106,38 +159,86 @@ export interface ParsedFlags {
  * a `csv` flag whose value isn't JSON (`[…]`, `null`, …) is a comma-separated list;
  * every other value goes through `parseOptionValue`, whose failures are
  * re-thrown as `UsageError` (exit 4) naming the flag. On a `caseInsensitive`
- * flag, an enum value in the wrong case is normalized to the enum's spelling.
+ * flag, an enum value in the wrong case is normalized to the enum's spelling;
+ * a value outside the enum, or JSON of the wrong shape, is a `UsageError` too.
+ * `CRYPTACT_CLI_SKIP_ENUM_CHECK=1` turns the enum rejection into a returned
+ * warning, for a value the API accepts before this CLI knows it.
  */
 export function parseFlags(
   options: readonly OptionDef[],
-  rawOptions: Record<string, unknown>
+  rawOptions: Record<string, unknown>,
+  env: NodeJS.ProcessEnv = process.env
 ): ParsedFlags {
   const flags: Record<string, unknown> = {};
   const locals: Record<string, unknown> = {};
+  const warnings: CliWarning[] = [];
   for (const opt of options) {
     // Commander keeps dots in attribute names: "--transaction.uuid" is stored
     // under "transaction.uuid" (camelCased per dash-segment only).
     const raw = rawOptions[optionKeyFromFlag(opt.flag)];
     if (raw === undefined) continue;
+    const flag = opt.flag.split(" ")[0];
     let parsed: unknown;
     if (opt.nullable && raw === "null") {
       parsed = null;
     } else {
+      const csv = opt.csv && typeof raw === "string" && !looksLikeJson(raw);
       try {
-        parsed =
-          opt.csv && typeof raw === "string" && !looksLikeJson(raw)
-            ? parseCsvList(raw, opt.csvItemKey)
-            : parseOptionValue(raw, opt.type);
+        parsed = csv ? parseCsvList(raw, opt.csvItemKey) : parseOptionValue(raw, opt.type);
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
-        throw new UsageError(`${opt.flag}: ${msg}`);
+        throw new UsageError(`${opt.flag}: ${msg}`, "invalid-option-value", {
+          flag,
+          value: raw,
+          expected: csv ? "non-empty-list" : opt.type
+        });
+      }
+      const shapeError = jsonShapeRejection(parsed, raw, opt);
+      if (shapeError) {
+        throw new UsageError(`${opt.flag}: ${shapeError}`, "invalid-json-shape", {
+          flag,
+          value: parsed,
+          expected: opt.jsonShape,
+          example: opt.example
+        });
       }
       if (opt.caseInsensitive) parsed = canonicalEnumValue(parsed, opt.enumRef);
+      const rejections = [enumRejection(parsed, opt.enumRef)];
+      // A string-array flag's single item enum (`--chains ETHEREUM,BASE`).
+      const itemEnum = opt.csv && !opt.csvItemKey ? opt.nestedEnumRefs : undefined;
+      if (Array.isArray(parsed) && itemEnum?.length === 1) {
+        rejections.push(...parsed.map(item => enumRejection(item, itemEnum[0])));
+      }
+      for (const rejection of rejections) {
+        if (rejection === undefined) continue;
+        const { message, detail } = rejection;
+        if (env.CRYPTACT_CLI_SKIP_ENUM_CHECK !== "1") {
+          throw new UsageError(`${opt.flag}: ${message}`, "invalid-enum-value", {
+            flag,
+            ...detail
+          });
+        }
+        warnings.push({
+          message: t(errors, "enumCheckSkipped", { flag: opt.flag, message }),
+          code: "enum-check-skipped",
+          detail: { flag, ...detail }
+        });
+      }
     }
     if (opt.local) locals[opt.key] = parsed;
     else flags[opt.key] = parsed;
   }
-  return { flags, locals };
+  return { flags, locals, warnings };
+}
+
+/** Long names of the required flags left out (`--endpoints`), in declaration order. */
+export function missingRequiredFlags(
+  options: readonly { flag: string; required?: boolean }[],
+  rawOptions: Record<string, unknown>
+): string[] {
+  return options
+    .filter(opt => opt.required && rawOptions[optionKeyFromFlag(opt.flag)] === undefined)
+    .map(opt => opt.flag.split(" ")[0]);
 }
 
 /** Cursor filters that `--all` cannot walk: a cursor request gets no `total`. */
