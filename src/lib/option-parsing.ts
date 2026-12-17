@@ -101,6 +101,27 @@ export function parseFlags(
   return { flags, locals };
 }
 
+/** Cursor filters that `--all` cannot walk: a cursor request gets no `total`. */
+const CURSOR_FLAGS = [
+  { parent: "filter", field: "beforeFileId", flag: "--filter.before-file-id" }
+] as const;
+
+/**
+ * The cursor flag set alongside `--all`, as the user passed it: the dot-path flag,
+ * or `--filter (beforeFileId)` for a cursor inside the parent's JSON flag.
+ * `--all` walks offsets until `total`, so with a cursor it would stop after one page.
+ */
+export function cursorFlagBlockingAll(flags: Record<string, unknown>): string | undefined {
+  for (const { parent, field, flag } of CURSOR_FLAGS) {
+    if (flags[`${parent}.${field}`] !== undefined) return flag;
+    const json = flags[parent];
+    if (typeof json === "object" && json !== null && field in json) {
+      return `--${parent} (${field})`;
+    }
+  }
+  return undefined;
+}
+
 /**
  * Whether a destructive command must refuse to run: it is marked destructive,
  * the user did not pass `--execute`, and the `CRYPTACT_CLI_NO_CONFIRM=1` bypass

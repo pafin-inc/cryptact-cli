@@ -22,7 +22,7 @@ import { CliError, ExitCode, UsageError } from "./lib/errors";
 import type { ExtraCommand } from "./lib/extras-types";
 import { formatResponse } from "./lib/format-response";
 import { t } from "./lib/i18n";
-import { parseFlags, shouldRefuseDestructive } from "./lib/option-parsing";
+import { cursorFlagBlockingAll, parseFlags, shouldRefuseDestructive } from "./lib/option-parsing";
 import { error, getOutputFormat } from "./lib/output";
 import { assertOnboarded } from "./lib/resolve-enterprise";
 import { resolveLedgerId } from "./lib/resolve-ledger";
@@ -145,6 +145,11 @@ function registerRouteCommand(parent: Command, cmdDef: CommandDef): void {
       );
       process.exitCode = ExitCode.BAD_PARAMS;
       return;
+    }
+
+    const cursorFlag = paged && rawOptions.all === true ? cursorFlagBlockingAll(flags) : undefined;
+    if (cursorFlag) {
+      throw new UsageError(t(errors, "allWithCursor", { flag: cursorFlag }));
     }
 
     try {

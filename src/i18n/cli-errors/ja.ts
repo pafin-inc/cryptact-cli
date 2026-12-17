@@ -48,6 +48,7 @@ export const ja = {
   expectedBoolean: "true または false を指定してください（指定値: {value}）",
   expectedNumber: "数値を指定してください（指定値: {value}）",
   expectedJson: "JSON を指定してください（指定値: {value}）",
+  allWithCursor: "--all と {flag} は同時に指定できません。どちらか一方を外してください",
   maxPagesInvalid: "--max-pages には正の整数を指定してください（指定値: ''{value}''）",
   unknownFormat: "不明な --format ''{format}'' です。指定可能な値: table, json, csv"
 } satisfies Messages<typeof en>;

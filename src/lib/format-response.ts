@@ -359,10 +359,11 @@ function stripEnvelope(obj: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(Object.entries(obj).filter(([k]) => k !== "success" && k !== "filter"));
 }
 
-// `truncated` flags a capped array (portfolio-aggregates search) without changing the
-// envelope's shape, so it does not count toward the paged-envelope key limit.
+// `truncated` flags a capped array (portfolio-aggregates search) and `hasMore` a next
+// cursor page (exchange file-history) without changing the envelope's shape, so neither
+// counts toward the paged-envelope key limit.
 function envelopeKeyCount(keys: string[]): number {
-  return keys.filter(k => k !== "truncated").length;
+  return keys.filter(k => k !== "truncated" && k !== "hasMore").length;
 }
 
 /**

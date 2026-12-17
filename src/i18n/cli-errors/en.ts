@@ -53,6 +53,7 @@ export const en = {
   expectedBoolean: "Expected true or false, got {value}",
   expectedNumber: "Expected a number, got {value}",
   expectedJson: "Expected JSON, got {value}",
+  allWithCursor: "--all cannot be combined with {flag}: drop one of them",
   maxPagesInvalid: "--max-pages expects a positive integer, got ''{value}''",
   unknownFormat: "Unknown --format ''{format}''. Supported: table, json, csv"
 } as const;

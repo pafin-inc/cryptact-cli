@@ -446,7 +446,7 @@ export const spec: GroupDef[] = [
             flag: "--start-time <n>",
             key: "startTime",
             description:
-              "Lower bound on the transactions counted, epoch milliseconds (e.g. 1735689600000).",
+              "The ledger's lock date in epoch milliseconds; when set, only transactions from the lock date are counted. Other dates are not supported.",
             required: false,
             type: "number"
           },
@@ -481,7 +481,7 @@ export const spec: GroupDef[] = [
             flag: "--exchange <exchange>",
             key: "exchange",
             description:
-              "Exchange identifier (e.g. 'binance', 'bitflyer'). Must be API-capable. (50 values — see: cryptact reference show api_exchange)",
+              "Exchange identifier (e.g. 'binance', 'bitflyer'). Must be API-capable. (51 values — see: cryptact reference show api_exchange)",
             required: true,
             type: "string",
             enumRef: "api_exchange"
@@ -523,6 +523,14 @@ export const spec: GroupDef[] = [
             flag: "--filter.file-id <n>",
             key: "filter.fileId",
             description: "Numeric ID of one upload.",
+            required: false,
+            type: "number"
+          },
+          {
+            flag: "--filter.before-file-id <n>",
+            key: "filter.beforeFileId",
+            description:
+              "Only uploads older than this file ID: pass the last row's `fileId` for the next page.",
             required: false,
             type: "number"
           },
@@ -600,7 +608,7 @@ export const spec: GroupDef[] = [
             flag: "--exchange <exchange>",
             key: "exchange",
             description:
-              "Exchange identifier (e.g. 'binance'). Must be API-capable (50 values — see: cryptact reference show api_exchange)",
+              "Exchange identifier (e.g. 'binance'). Must be API-capable (51 values — see: cryptact reference show api_exchange)",
             required: true,
             type: "string",
             enumRef: "api_exchange"
@@ -684,7 +692,7 @@ export const spec: GroupDef[] = [
           {
             flag: "--exchange <exchange>",
             key: "exchange",
-            description: "exchange (50 values — see: cryptact reference show api_exchange)",
+            description: "exchange (51 values — see: cryptact reference show api_exchange)",
             required: true,
             type: "string",
             enumRef: "api_exchange"
@@ -740,7 +748,7 @@ export const spec: GroupDef[] = [
             flag: "--exchange-id <exchange-id>",
             key: "exchangeId",
             description:
-              "Exchange identifier: a CEX exchange ID (e.g. 'binance'), a DeFi chain ID (e.g. 'ethereum'), the literal 'defi' for all chains, or a chain family ('EVM' | 'SOLANA' | 'COSMOS' | 'BITCOIN' | 'SUI'). Omit to sync every connected exchange. (104 values — see: cryptact reference show exchange-id)",
+              "Exchange identifier: a CEX exchange ID (e.g. 'binance'), a DeFi chain ID (e.g. 'ethereum'), the literal 'defi' for all chains, or a chain family ('EVM' | 'SOLANA' | 'COSMOS' | 'BITCOIN' | 'SUI'). Omit to sync every connected exchange. (105 values — see: cryptact reference show exchange-id)",
             required: false,
             type: "string",
             enumRef: "exchange-id"
@@ -1167,7 +1175,7 @@ export const spec: GroupDef[] = [
           {
             flag: "--ledger.timezone <timezone>",
             key: "ledger.timezone",
-            description: "ledger.timezone (594 values — see: cryptact reference show timezone)",
+            description: "ledger.timezone (597 values — see: cryptact reference show timezone)",
             required: false,
             type: "string",
             enumRef: "timezone"
@@ -2445,6 +2453,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "poloniex",
     "swyftx",
     "wazirx",
+    "upbit",
     "zaif"
   ],
   exchange_api_endpoint: [
@@ -2654,6 +2663,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "poloniex",
     "swyftx",
     "wazirx",
+    "upbit",
     "zaif",
     "defi"
   ],
@@ -2862,6 +2872,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "poloniex",
     "swyftx",
     "wazirx",
+    "upbit",
     "zaif",
     "bsc",
     "ethereum",
@@ -3032,9 +3043,11 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "America/Cayman",
     "America/Chicago",
     "America/Chihuahua",
+    "America/Ciudad_Juarez",
     "America/Coral_Harbour",
     "America/Cordoba",
     "America/Costa_Rica",
+    "America/Coyhaique",
     "America/Creston",
     "America/Cuiaba",
     "America/Curacao",
@@ -3386,6 +3399,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "Europe/Kaliningrad",
     "Europe/Kiev",
     "Europe/Kirov",
+    "Europe/Kyiv",
     "Europe/Lisbon",
     "Europe/Ljubljana",
     "Europe/London",
@@ -3480,6 +3494,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "Pacific/Guam",
     "Pacific/Honolulu",
     "Pacific/Johnston",
+    "Pacific/Kanton",
     "Pacific/Kiritimati",
     "Pacific/Kosrae",
     "Pacific/Kwajalein",
@@ -3524,7 +3539,6 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "US/Michigan",
     "US/Mountain",
     "US/Pacific",
-    "US/Pacific-New",
     "US/Samoa",
     "UTC",
     "Universal",
@@ -3687,6 +3701,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "bittrex.DepositsWithdrawals",
     "bittrade.Trades",
     "bittrade.Store",
+    "bittrade.Lending",
     "bittrade.Withdrawals",
     "bitz.Trades",
     "bkex.Spot",
