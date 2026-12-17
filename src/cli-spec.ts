@@ -414,6 +414,14 @@ export const spec: GroupDef[] = [
             enumRef: "quick-filter"
           },
           {
+            flag: "--hide-risky <true|false>",
+            key: "hideRisky",
+            description:
+              "Leave out transactions at or above the risk threshold, classified or not. Composes with any quickFilter; ignored with CONFIRM_RISKY and IDENTIFIED_RISKY.",
+            required: false,
+            type: "boolean"
+          },
+          {
             flag: "--start-time <start-time>",
             key: "startTime",
             description: "Epoch milliseconds, as a string.",
@@ -4136,6 +4144,7 @@ export const deprecatedApiExchanges: string[] = [
   "ascendex",
   "bitmart",
   "bittrex",
+  "coinbasepro",
   "coinlistpro",
   "decurret-store",
   "ftx",
