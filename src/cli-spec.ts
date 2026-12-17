@@ -481,7 +481,7 @@ export const spec: GroupDef[] = [
             flag: "--exchange <exchange>",
             key: "exchange",
             description:
-              "Exchange identifier (e.g. 'binance', 'bitflyer'). Must be API-capable. (51 values — see: cryptact reference show api_exchange)",
+              "Exchange identifier (e.g. 'binance', 'bitflyer'). Must be API-capable. (52 values — see: cryptact reference show api_exchange)",
             required: true,
             type: "string",
             enumRef: "api_exchange"
@@ -608,7 +608,7 @@ export const spec: GroupDef[] = [
             flag: "--exchange <exchange>",
             key: "exchange",
             description:
-              "Exchange identifier (e.g. 'binance'). Must be API-capable (51 values — see: cryptact reference show api_exchange)",
+              "Exchange identifier (e.g. 'binance'). Must be API-capable (52 values — see: cryptact reference show api_exchange)",
             required: true,
             type: "string",
             enumRef: "api_exchange"
@@ -692,7 +692,7 @@ export const spec: GroupDef[] = [
           {
             flag: "--exchange <exchange>",
             key: "exchange",
-            description: "exchange (51 values — see: cryptact reference show api_exchange)",
+            description: "exchange (52 values — see: cryptact reference show api_exchange)",
             required: true,
             type: "string",
             enumRef: "api_exchange"
@@ -748,7 +748,7 @@ export const spec: GroupDef[] = [
             flag: "--exchange-id <exchange-id>",
             key: "exchangeId",
             description:
-              "Exchange identifier: a CEX exchange ID (e.g. 'binance'), a DeFi chain ID (e.g. 'ethereum'), the literal 'defi' for all chains, or a chain family ('EVM' | 'SOLANA' | 'COSMOS' | 'BITCOIN' | 'SUI'). Omit to sync every connected exchange. (105 values — see: cryptact reference show exchange-id)",
+              "Exchange identifier: a CEX exchange ID (e.g. 'binance'), a DeFi chain ID (e.g. 'ethereum'), the literal 'defi' for all chains, or a chain family ('EVM' | 'SOLANA' | 'COSMOS' | 'BITCOIN' | 'SUI'). Omit to sync every connected exchange. (106 values — see: cryptact reference show exchange-id)",
             required: false,
             type: "string",
             enumRef: "exchange-id"
@@ -871,7 +871,7 @@ export const spec: GroupDef[] = [
             flag: "--language <language>",
             key: "language",
             description:
-              'Language of the returned `name`. Defaults to \'en\'; falls back to the English name, then to the id. (one of: "en", "ja")',
+              'Language of the returned `name`. Defaults to \'en\'; falls back to the English name, then to the id. (one of: "en", "ja", "fr", "ko")',
             required: false,
             type: "string",
             enumRef: "language"
@@ -1503,7 +1503,7 @@ export const spec: GroupDef[] = [
           {
             flag: "--language <language>",
             key: "language",
-            description: 'Language preference. (one of: "en", "ja")',
+            description: 'Language preference. (one of: "en", "ja", "fr", "ko")',
             required: true,
             type: "string",
             enumRef: "language"
@@ -2280,7 +2280,7 @@ export const spec: GroupDef[] = [
 ];
 
 export const enumRegistry: Record<string, (string | number)[]> = {
-  language: ["en", "ja"],
+  language: ["en", "ja", "fr", "ko"],
   chain: [
     "BSC",
     "ETHEREUM",
@@ -2413,6 +2413,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "bitbank",
     "bitfinex",
     "bitget",
+    "bithumb",
     "bitmart",
     "bitrue",
     "bitstamp",
@@ -2506,6 +2507,8 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "futures_usdc_uta",
     "futures_usdt",
     "futures_usdt_uta",
+    "krw_deposits",
+    "krw_withdrawals",
     "futures",
     "orders",
     "store",
@@ -2623,6 +2626,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "bitbank",
     "bitfinex",
     "bitget",
+    "bithumb",
     "bitmart",
     "bitrue",
     "bitstamp",
@@ -2717,6 +2721,8 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "futures_usdc_uta",
     "futures_usdt",
     "futures_usdt_uta",
+    "krw_deposits",
+    "krw_withdrawals",
     "futures",
     "orders",
     "store",
@@ -2832,6 +2838,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "bitbank",
     "bitfinex",
     "bitget",
+    "bithumb",
     "bitmart",
     "bitrue",
     "bitstamp",

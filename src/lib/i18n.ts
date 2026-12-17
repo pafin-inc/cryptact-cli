@@ -3,11 +3,14 @@
  * build cannot import it at runtime. `test/lib/i18n.test.ts` keeps `CLI_LOCALES`
  * in sync with its `LOCALES`.
  */
-export const CLI_LOCALES = ["en", "ja"] as const;
+export const CLI_LOCALES = ["en", "ja", "fr", "ko"] as const;
 
 type CliLocale = (typeof CLI_LOCALES)[number];
 
 const FALLBACK_LOCALE: CliLocale = "en";
+
+/** Unreleased (GRID-7244): resolved only with `CRYPTACT_PREVIEW_LOCALES=1`. */
+const PREVIEW_LOCALES: readonly CliLocale[] = ["fr", "ko"];
 
 type SourceMessages = { readonly [key: string]: string };
 
@@ -26,9 +29,13 @@ function isCliLocale(value: unknown): value is CliLocale {
 }
 
 /** Supported locale for a BCP 47 or POSIX tag (`ja-JP`, `ja_JP.UTF-8`), or `undefined`. */
-export function matchLocale(tag: string | null | undefined): CliLocale | undefined {
+export function matchLocale(
+  tag: string | null | undefined,
+  previewLocales = true
+): CliLocale | undefined {
   const language = tag?.toLowerCase().split(/[-_.@]/)[0];
-  return isCliLocale(language) ? language : undefined;
+  if (!isCliLocale(language)) return undefined;
+  return previewLocales || !PREVIEW_LOCALES.includes(language) ? language : undefined;
 }
 
 /**
@@ -37,7 +44,8 @@ export function matchLocale(tag: string | null | undefined): CliLocale | undefin
  */
 export function resolveLocale(env: NodeJS.ProcessEnv = process.env): CliLocale {
   const posix = env.LC_ALL || env.LC_MESSAGES || env.LANG;
-  return matchLocale(env.CRYPTACT_LANG) ?? matchLocale(posix) ?? FALLBACK_LOCALE;
+  const preview = env.CRYPTACT_PREVIEW_LOCALES === "1";
+  return matchLocale(env.CRYPTACT_LANG, preview) ?? matchLocale(posix, preview) ?? FALLBACK_LOCALE;
 }
 
 type MessageArgs = Record<string, string | number>;
