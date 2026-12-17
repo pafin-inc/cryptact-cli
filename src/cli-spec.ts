@@ -24,6 +24,14 @@ export interface OptionDef {
   ensureArray?: true;
   /** Dispatcher fills this with the caller's own organization when it is absent. */
   fillOwnOrg?: true;
+  /** JSON array flag that also takes a comma-separated list (a value not starting with `[`). */
+  csv?: true;
+  /** With `csv`, each item becomes `{ [csvItemKey]: item }`. */
+  csvItemKey?: string;
+  /** Dispatcher resolves this value at runtime when the flag is absent. */
+  runtimeDefault?: "ledgerReportingCcy" | "connectedExchanges";
+  /** Enum flag whose value matches in any case (`jpy` → `JPY`). */
+  caseInsensitive?: true;
 }
 
 export interface ArgumentDef {
@@ -55,6 +63,8 @@ export interface CommandDef {
   hidden?: true;
   arguments?: ArgumentDef[];
   options?: OptionDef[];
+  /** Numeric response enums by field name: code → member name, for table output. */
+  responseEnumNames?: Record<string, Record<string, string>>;
 }
 
 export interface GroupDef {
@@ -237,9 +247,10 @@ export const spec: GroupDef[] = [
             flag: "--chains <json>",
             key: "chains",
             description:
-              "UPPERCASE chain names to include (e.g. 'ETHEREUM'). — JSON array (contains enums: cryptact reference show chain)",
+              "UPPERCASE chain names to include (e.g. 'ETHEREUM'). — JSON array or comma-separated list (JSON for items containing commas) (contains enums: cryptact reference show chain)",
             required: true,
             type: "json",
+            csv: true,
             nestedEnumRefs: ["chain"]
           }
         ]
@@ -330,49 +341,57 @@ export const spec: GroupDef[] = [
             flag: "--chains <json>",
             key: "chains",
             description:
-              "UPPERCASE chain names to search (e.g. 'ETHEREUM'). Each one must sit in `chainFamily`, so 'ETHEREUM' with chainFamily 'SOLANA' is rejected, as is naming a deprecated chain. Omit to search every non-deprecated chain in the family; SOLANA and SUI hold a single chain each and ignore it entirely. — JSON array (contains enums: cryptact reference show chain)",
+              "UPPERCASE chain names to search (e.g. 'ETHEREUM'). Each one must sit in `chainFamily`, so 'ETHEREUM' with chainFamily 'SOLANA' is rejected, as is naming a deprecated chain. Omit to search every non-deprecated chain in the family; SOLANA and SUI hold a single chain each and ignore it entirely. — JSON array or comma-separated list (JSON for items containing commas) (contains enums: cryptact reference show chain)",
             required: false,
             type: "json",
+            csv: true,
             nestedEnumRefs: ["chain"]
           },
           {
             flag: "--addresses <json>",
             key: "addresses",
             description:
-              "The ledger owner's own wallet addresses, in the chain's own format (hex on EVM); matches transactions any of them took part in. Ignored outside EVM, BITCOIN and CARDANO. — JSON array",
+              "The ledger owner's own wallet addresses, in the chain's own format (hex on EVM); matches transactions any of them took part in. Ignored outside EVM, BITCOIN and CARDANO. — JSON array or comma-separated list (JSON for items containing commas)",
             required: false,
-            type: "json"
+            type: "json",
+            csv: true
           },
           {
             flag: "--services <json>",
             key: "services",
-            description: "Contract service names. Ignored on BITCOIN and CARDANO. — JSON array",
+            description:
+              "Contract service names. Ignored on BITCOIN and CARDANO. — JSON array or comma-separated list (JSON for items containing commas)",
             required: false,
-            type: "json"
+            type: "json",
+            csv: true
           },
           {
             flag: "--action-detail <json>",
             key: "actionDetail",
             description:
-              "Matches the effective action detail: the user's edit where there is one, the resolved detail otherwise. — JSON array (contains enums: cryptact reference show action-detail)",
+              "Matches the effective action detail: the user's edit where there is one, the resolved detail otherwise. — JSON array or comma-separated list (JSON for items containing commas) (contains enums: cryptact reference show action-detail)",
             required: false,
             type: "json",
+            csv: true,
             nestedEnumRefs: ["action-detail"]
           },
           {
             flag: "--asset-hashes <json>",
             key: "assetHashes",
             description:
-              "Asset identifiers in the chain's own format: contract address (hex) on EVM, mint (base58) or the literal 'Native SOL' on Solana, denom on Cosmos, coin type on Sui. Ignored on BITCOIN and CARDANO. — JSON array",
+              "Asset identifiers in the chain's own format: contract address (hex) on EVM, mint (base58) or the literal 'Native SOL' on Solana, denom on Cosmos, coin type on Sui. Ignored on BITCOIN and CARDANO. — JSON array or comma-separated list (JSON for items containing commas)",
             required: false,
-            type: "json"
+            type: "json",
+            csv: true
           },
           {
             flag: "--methods <json>",
             key: "methods",
-            description: "Method IDs (hex), not method names. EVM only. — JSON array",
+            description:
+              "Method IDs (hex), not method names. EVM only. — JSON array or comma-separated list (JSON for items containing commas)",
             required: false,
-            type: "json"
+            type: "json",
+            csv: true
           },
           {
             flag: "--quick-filter <quick-filter>",
@@ -545,9 +564,10 @@ export const spec: GroupDef[] = [
             flag: "--filter.exchange-file-ids <json>",
             key: "filter.exchangeFileIds",
             description:
-              "Exchange file format IDs to match (any of), e.g. ['bitflyer.All', 'coincheck.Standard']. — JSON array",
+              'Exchange file format IDs to match (any of), e.g. ["bitflyer.All","coincheck.Standard"]. — JSON array or comma-separated list (JSON for items containing commas)',
             required: false,
-            type: "json"
+            type: "json",
+            csv: true
           },
           {
             flag: "--filter.state <state>",
@@ -757,9 +777,10 @@ export const spec: GroupDef[] = [
             flag: "--chains <json>",
             key: "chains",
             description:
-              'DeFi chain IDs to sync together in one job, e.g. ["ethereum", "base"]. Do not combine with exchangeId, subAccount or endpoint. — JSON array (contains enums: cryptact reference show defi_exchange)',
+              'DeFi chain IDs to sync together in one job, e.g. ["ethereum", "base"]. Do not combine with exchangeId, subAccount or endpoint. — JSON array or comma-separated list (JSON for items containing commas) (contains enums: cryptact reference show defi_exchange)',
             required: false,
             type: "json",
+            csv: true,
             nestedEnumRefs: ["defi_exchange"]
           },
           {
@@ -854,17 +875,19 @@ export const spec: GroupDef[] = [
             flag: "--symbols <json>",
             key: "symbols",
             description:
-              "Exact instrument ids to look up, case-insensitive (e.g. ['BTC', 'LTC']). Takes precedence over `query`, and returns every match regardless of `limit`/`offset`. Ids that are not supported come back in `unsupportedSymbols`. Max 100 per call. — JSON array",
+              'Exact instrument ids to look up, case-insensitive (e.g. ["BTC","LTC"]). Takes precedence over `query`, and returns every match regardless of `limit`/`offset`. Ids that are not supported come back in `unsupportedSymbols`. Max 100 per call. — JSON array or comma-separated list (JSON for items containing commas)',
             required: false,
-            type: "json"
+            type: "json",
+            csv: true
           },
           {
             flag: "--include <json>",
             key: "include",
             description:
-              "Heavy fields to add to each result: 'marketcap', 'tokenAddresses', 'cmcSlug' (crypto only). Omit for the lean { id, type, name } projection. — JSON array (contains enums: cryptact reference show include)",
+              "Heavy fields to add to each result: 'marketcap', 'tokenAddresses', 'cmcSlug' (crypto only). Omit for the lean { id, type, name } projection. — JSON array or comma-separated list (JSON for items containing commas) (contains enums: cryptact reference show include)",
             required: false,
             type: "json",
+            csv: true,
             nestedEnumRefs: ["include"]
           },
           {
@@ -930,9 +953,10 @@ export const spec: GroupDef[] = [
             flag: "--instruments <json>",
             key: "instruments",
             description:
-              "Restrict the Guardian reports to these instruments. Ignored for every non-Guardian download file. — JSON array",
+              "Restrict the Guardian reports to these instruments. Ignored for every non-Guardian download file. — JSON array or comma-separated list (JSON for items containing commas)",
             required: false,
-            type: "json"
+            type: "json",
+            csv: true
           }
         ]
       },
@@ -1316,17 +1340,22 @@ export const spec: GroupDef[] = [
           {
             flag: "--reporting-ccy <reporting-ccy>",
             key: "reportingCcy",
-            description: "reportingCcy (15 values — see: cryptact reference show reporting-ccy)",
-            required: true,
+            description:
+              "reportingCcy (15 values — see: cryptact reference show reporting-ccy) (defaults to the ledger's reporting currency)",
             type: "string",
-            enumRef: "reporting-ccy"
+            enumRef: "reporting-ccy",
+            runtimeDefault: "ledgerReportingCcy",
+            caseInsensitive: true
           },
           {
             flag: "--exchanges <json>",
             key: "exchanges",
-            description: "exchanges — JSON array",
-            required: true,
-            type: "json"
+            description:
+              'Exchange accounts to read, as `[{ exchange, subAccount? }]` (e.g. [{"exchange":"binance"},{"exchange":"kraken","subAccount":"trading"}]). Omit `subAccount` for the main account. — JSON array, or a comma-separated list with one exchange per item (defaults to every connected exchange account whose API is still supported; unused with --snapshot-timestamp)',
+            type: "json",
+            csv: true,
+            csvItemKey: "exchange",
+            runtimeDefault: "connectedExchanges"
           },
           {
             flag: "--snapshot-timestamp <n>",
@@ -1335,7 +1364,39 @@ export const spec: GroupDef[] = [
             required: false,
             type: "number"
           }
-        ]
+        ],
+        responseEnumNames: {
+          error_code: {
+            "0": "NONE",
+            "1": "GENERAL_ERROR",
+            "2": "UNEXPECTED_ERROR",
+            "3": "TIMEOUT_ERROR",
+            "4": "CANCELLED_ERROR",
+            "100": "CRAWLER_ERROR",
+            "101": "MISSING_EXCHANGE_ERROR",
+            "102": "EXCHANGE_TEMPORARILY_DISABLED",
+            "200": "GLOBAL_EXCHANGE_ERROR",
+            "201": "EXPIRED_API_KEY_ERROR",
+            "202": "INSUFFICIENT_PERMISSION_API_KEY_ERROR",
+            "203": "INVALID_API_KEY_ERROR",
+            "204": "EXCHANGE_IN_MAINTENANCE_ERROR",
+            "205": "RATE_LIMIT_EXCEEDED_ERROR",
+            "206": "NOT_READ_ONLY_API_KEY_ERROR",
+            "207": "INVALID_API_PASSPHRASE_ERROR",
+            "208": "INVALID_API_SECRET_ERROR",
+            "300": "GLOBAL_PARSING_ERROR",
+            "301": "VALUE_PARSING_ERROR",
+            "302": "UNSUPPORTED_ACTION_ERROR",
+            "303": "UNKNOWN_TRANSACTION_ERROR",
+            "400": "ACTION_REQUIRED_ERROR",
+            "401": "TERMS_AND_CONDITIONS_PENDING_APPROVAL_ERROR",
+            "402": "IP_RESTRICTED_ERROR",
+            "403": "CANNOT_USE_API_ERROR",
+            "404": "ACCOUNT_LOCKED_ERROR",
+            "405": "ACCOUNT_NOT_FOUND_ERROR",
+            "900": "PLAN_REQUIRE_UPGRADE"
+          }
+        }
       },
       {
         name: "settings",
@@ -1548,9 +1609,11 @@ export const spec: GroupDef[] = [
           {
             flag: "--efis <json>",
             key: "efis",
-            description: "efis — JSON array",
+            description:
+              "efis — JSON array or comma-separated list (JSON for items containing commas)",
             required: false,
-            type: "json"
+            type: "json",
+            csv: true
           },
           {
             flag: "--period.start <n>",
@@ -1576,9 +1639,11 @@ export const spec: GroupDef[] = [
           {
             flag: "--sub-ids <json>",
             key: "subIds",
-            description: "subIds — JSON array",
+            description:
+              "subIds — JSON array or comma-separated list (JSON for items containing commas)",
             required: false,
-            type: "json"
+            type: "json",
+            csv: true
           },
           {
             flag: "--transaction.uuid <uuid>",
@@ -1912,17 +1977,20 @@ export const spec: GroupDef[] = [
             flag: "--filter.action <json>",
             key: "filter.action",
             description:
-              "Actions to match; [] = any. — JSON array (contains enums: cryptact reference show transaction_action)",
+              "Actions to match; [] = any. — JSON array or comma-separated list (JSON for items containing commas) (contains enums: cryptact reference show transaction_action)",
             required: false,
             type: "json",
+            csv: true,
             nestedEnumRefs: ["transaction_action"]
           },
           {
             flag: "--filter.fee-currency <json>",
             key: "filter.feeCurrency",
-            description: "Fee currency symbols to match; [] = any. — JSON array",
+            description:
+              "Fee currency symbols to match; [] = any. — JSON array or comma-separated list (JSON for items containing commas)",
             required: false,
-            type: "json"
+            type: "json",
+            csv: true
           },
           {
             flag: "--filter.feedback-numeric-code <json>",
@@ -1985,17 +2053,20 @@ export const spec: GroupDef[] = [
           {
             flag: "--filter.pair <json>",
             key: "filter.pair",
-            description: "Pairs to match, as in each row's `pair` value; [] = any. — JSON array",
+            description:
+              "Pairs to match, as in each row's `pair` value; [] = any. — JSON array or comma-separated list (JSON for items containing commas)",
             required: false,
-            type: "json"
+            type: "json",
+            csv: true
           },
           {
             flag: "--filter.source <json>",
             key: "filter.source",
             description:
-              "Source labels, matched exactly against each row's `src` value; [] = any. — JSON array",
+              "Source labels, matched exactly against each row's `src` value; [] = any. — JSON array or comma-separated list (JSON for items containing commas)",
             required: false,
-            type: "json"
+            type: "json",
+            csv: true
           },
           {
             flag: "--filter.source-mode <source-mode>",
@@ -2185,9 +2256,10 @@ export const spec: GroupDef[] = [
             flag: "--chains <json>",
             key: "chains",
             description:
-              "chains — JSON array (contains enums: cryptact reference show defi_exchange)",
+              "chains — JSON array or comma-separated list (JSON for items containing commas) (contains enums: cryptact reference show defi_exchange)",
             required: true,
             type: "json",
+            csv: true,
             nestedEnumRefs: ["defi_exchange"]
           }
         ]
@@ -4019,3 +4091,15 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "idex.DepositsWithdrawals"
   ]
 };
+
+/** Exchanges whose API connection is retired: their keys can no longer return positions. */
+export const deprecatedApiExchanges: string[] = [
+  "ascendex",
+  "bitmart",
+  "bittrex",
+  "coinlistpro",
+  "decurret-store",
+  "ftx",
+  "ftx-japan",
+  "globiance"
+];

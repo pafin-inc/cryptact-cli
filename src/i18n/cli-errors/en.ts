@@ -53,6 +53,9 @@ export const en = {
   expectedBoolean: "Expected true or false, got {value}",
   expectedNumber: "Expected a number, got {value}",
   expectedJson: "Expected JSON, got {value}",
+  emptyList: "Expected at least one comma-separated item; pass [] for an empty JSON array",
+  noConnectedExchanges:
+    "No exchange with a supported API is connected to this ledger. Add a key with `cryptact exchange key-add`, or pass --exchanges.",
   allWithCursor: "--all cannot be combined with {flag}: drop one of them",
   maxPagesInvalid: "--max-pages expects a positive integer, got ''{value}''",
   unknownFormat: "Unknown --format ''{format}''. Supported: table, json, csv"

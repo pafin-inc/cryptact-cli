@@ -51,6 +51,10 @@ export const fr = {
   expectedNumber: "Nombre attendu, valeur reçue : {value}",
   expectedJson: "JSON attendu, valeur reçue : {value}",
   allWithCursor: "--all ne peut pas être combiné avec {flag} : retirez l’une des deux options",
+  emptyList:
+    "Au moins un élément séparé par des virgules est attendu ; passez [] pour un tableau JSON vide",
+  noConnectedExchanges:
+    "Aucune plateforme d’échange dont l’API est prise en charge n’est connectée à ce registre. Ajoutez une clé avec `cryptact exchange key-add`, ou passez --exchanges.",
   maxPagesInvalid: "--max-pages attend un entier positif, valeur reçue : ''{value}''",
   unknownFormat: "--format ''{format}'' inconnu. Valeurs prises en charge : table, json, csv"
 } satisfies Messages<typeof en>;

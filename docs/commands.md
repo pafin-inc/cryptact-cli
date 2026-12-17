@@ -198,7 +198,7 @@ View and manage individual cryptocurrency transactions.
 
 ### `transaction search`
 
-Find transactions matching your criteria. Filters are passed as `--filter.*` dot-path flags (or one `--filter <json>` object); array-valued filters take JSON arrays. Without filters it returns the latest 20 transactions, newest first.
+Find transactions matching your criteria. Filters are passed as `--filter.*` dot-path flags (or one `--filter <json>` object); array-valued filters take a JSON array or a comma-separated list (`--filter.source binance,kraken`); use JSON when an item itself contains a comma. Without filters it returns the latest 20 transactions, newest first.
 
 ```bash
 # Show the latest 20 transactions, newest first
@@ -227,10 +227,10 @@ cryptact transaction search --filter.source '["binance"]' --all
 
 | Option                | Description                                           |
 | --------------------- | ----------------------------------------------------- |
-| `--filter.source <json>`   | JSON array of exchange names, e.g. `'["binance"]'` |
-| `--filter.action <json>`   | JSON array of transaction types (BUY, SELL, MINING, etc.) |
-| `--filter.pair <json>`     | JSON array of trading pairs, e.g. `'["BTC/JPY"]'` |
-| `--filter.fee-currency <json>` | JSON array of fee currencies                   |
+| `--filter.source <json>`   | Exchange names, e.g. `binance,kraken` or `'["binance"]'` |
+| `--filter.action <json>`   | Transaction types (BUY, SELL, MINING, etc.), e.g. `BUY,SELL` |
+| `--filter.pair <json>`     | Trading pairs, e.g. `BTC/JPY,ETH/JPY` or `'["BTC/JPY"]'` |
+| `--filter.fee-currency <json>` | Fee currencies, e.g. `BTC,JPY`                 |
 | `--filter.from <from>`     | Start date (YYYY-MM-DD)                           |
 | `--filter.to <to>`         | End date (YYYY-MM-DD)                             |
 | `--filter.has-error <true\|false>` | Show only transactions with errors        |
@@ -795,12 +795,17 @@ Monitor your current positions across exchanges in real-time.
 
 ### `live-view position`
 
-View your current holdings across exchanges.
+View your current holdings across exchanges. `--reporting-ccy` defaults to the ledger's reporting currency and `--exchanges` to every connected exchange account whose API is still supported (not needed with `--snapshot-timestamp`). Error codes print by name (e.g. `UNEXPECTED_ERROR`); `--json` keeps the numbers.
 
 ```bash
-cryptact live-view position \
-  --reporting-ccy USD \
-  --exchanges '[{"exchange":"binance"}]'
+# Every connected exchange, in the ledger's own currency
+cryptact live-view position
+
+# Some exchanges only, in USD
+cryptact live-view position --reporting-ccy usd --exchanges binance,kraken
+
+# A sub-account takes the JSON form
+cryptact live-view position --exchanges '[{"exchange":"kraken","subAccount":"trading"}]'
 ```
 
 ### `live-view snapshots`

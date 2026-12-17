@@ -16,17 +16,15 @@ import { extraCommands } from "./extras";
 import { errors } from "./i18n/cli-errors";
 import { type CompletionShell, generateCompletion } from "./lib/completions";
 import { version } from "./lib/config";
-import { lookupParentOption, reportError, runCommand } from "./lib/default-handler";
+import { lookupParentOption, printResult, reportError, runCommand } from "./lib/default-handler";
 import { dispatch } from "./lib/dispatcher";
 import { CliError, ExitCode, UsageError } from "./lib/errors";
 import type { ExtraCommand } from "./lib/extras-types";
-import { formatResponse } from "./lib/format-response";
 import { t } from "./lib/i18n";
 import { cursorFlagBlockingAll, parseFlags, shouldRefuseDestructive } from "./lib/option-parsing";
 import { error, getOutputFormat } from "./lib/output";
 import { assertOnboarded } from "./lib/resolve-enterprise";
 import { resolveLedgerId } from "./lib/resolve-ledger";
-import { getHook } from "./lib/runtime-hooks";
 import { startUpdateCheck, waitForUpdateNotice } from "./lib/update-checker";
 
 // A downstream consumer closing the pipe early (`cryptact … | head`) raises EPIPE
@@ -87,13 +85,7 @@ async function dispatchAllPages(ctx: {
   // has the same shape as a single page; only the paged fields are replaced.
   const aggregated = { ...lastPage, results: combined, total, offset: startOffset };
 
-  const hook = getHook(ctx.cmdDef);
-  const extracted = hook?.extract ? hook.extract(aggregated, ctx) : aggregated;
-  if (hook?.print) {
-    hook.print(extracted, ctx);
-  } else {
-    formatResponse(extracted, ctx.cmd);
-  }
+  printResult(aggregated, ctx);
 }
 
 function registerRouteCommand(parent: Command, cmdDef: CommandDef): void {

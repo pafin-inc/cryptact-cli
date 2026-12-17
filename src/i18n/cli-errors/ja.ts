@@ -48,6 +48,9 @@ export const ja = {
   expectedBoolean: "true または false を指定してください（指定値: {value}）",
   expectedNumber: "数値を指定してください（指定値: {value}）",
   expectedJson: "JSON を指定してください（指定値: {value}）",
+  emptyList: "カンマ区切りで1つ以上の値を指定してください（空の配列は JSON の [] で指定できます）",
+  noConnectedExchanges:
+    "この台帳には、API が利用可能な取引所が接続されていません。`cryptact exchange key-add` でキーを登録するか、--exchanges を指定してください。",
   allWithCursor: "--all と {flag} は同時に指定できません。どちらか一方を外してください",
   maxPagesInvalid: "--max-pages には正の整数を指定してください（指定値: ''{value}''）",
   unknownFormat: "不明な --format ''{format}'' です。指定可能な値: table, json, csv"

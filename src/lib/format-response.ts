@@ -341,6 +341,26 @@ function flattenRow(row: Record<string, unknown>): Record<string, unknown> {
   return { ...out, ...dotted };
 }
 
+/**
+ * Swap numeric enum codes for their member names (`error_code: 2` →
+ * `"UNEXPECTED_ERROR"`) in every field named in `names`, at any depth.
+ * Codes with no known name stay numeric.
+ */
+export function nameResponseEnums(
+  data: unknown,
+  names: Record<string, Record<string, string>>
+): unknown {
+  if (Array.isArray(data)) return data.map(item => nameResponseEnums(item, names));
+  if (data === null || typeof data !== "object" || data instanceof Date) return data;
+  return Object.fromEntries(
+    Object.entries(data as Record<string, unknown>).map(([key, value]) => {
+      const byCode = names[key];
+      if (byCode && typeof value === "number") return [key, byCode[String(value)] ?? value];
+      return [key, nameResponseEnums(value, names)];
+    })
+  );
+}
+
 /** Render any fragment with the recursive human formatter. For runtime hooks
  *  that compose bespoke layouts around generically-rendered sub-structures. */
 export function printHuman(value: unknown, level = 0): void {

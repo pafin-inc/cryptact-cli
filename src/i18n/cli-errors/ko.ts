@@ -48,6 +48,9 @@ export const ko = {
   expectedNumber: "숫자를 지정하세요(입력값: {value})",
   expectedJson: "JSON을 지정하세요(입력값: {value})",
   allWithCursor: "--all과 {flag}는 함께 지정할 수 없습니다. 둘 중 하나를 제거하세요",
+  emptyList: "쉼표로 구분된 값을 1개 이상 지정하세요(빈 배열은 JSON의 []로 지정할 수 있습니다)",
+  noConnectedExchanges:
+    "이 원장에 API를 지원하는 거래소가 연결되어 있지 않습니다. `cryptact exchange key-add`로 키를 등록하거나 --exchanges를 지정하세요.",
   maxPagesInvalid: "--max-pages에는 양의 정수를 지정하세요(입력값: ''{value}'')",
   unknownFormat: "알 수 없는 --format ''{format}''입니다. 지정 가능한 값: table, json, csv"
 } satisfies Messages<typeof en>;

@@ -16,8 +16,11 @@
  * Per-command `call` hooks in `runtime-hooks.ts` replace this entire function
  * for routes that need custom transport (multipart, polling).
  */
-import type { CommandDef } from "../cli-spec";
+import { type CommandDef, deprecatedApiExchanges, type OptionDef } from "../cli-spec";
+import { errors } from "../i18n/cli-errors";
 import { apiDelete, apiGet, apiPost, apiPut } from "./api-client";
+import { CliError } from "./errors";
+import { t } from "./i18n";
 import { getUserInfo, resolveEnterpriseContext } from "./resolve-enterprise";
 import { ownUserguid } from "./token-store";
 
@@ -252,10 +255,64 @@ async function applyOwnOrgId(cmdDef: CommandDef, body: Record<string, unknown>):
   for (const key of keys) setPath(body, key, orgId);
 }
 
+interface KeyInfoAs {
+  exchange: string;
+  subAccount: string;
+}
+
+/** Fetchers for the flags the spec marks `runtimeDefault`, keyed by its value. */
+const RUNTIME_DEFAULTS: Record<
+  NonNullable<OptionDef["runtimeDefault"]>,
+  (ledgerId: string, body: Record<string, unknown>) => Promise<unknown>
+> = {
+  ledgerReportingCcy: async ledgerId => {
+    const { ledger } = await apiGet<{ ledger: { reportingCcy: string } }>(
+      `/ledger/${encodeURIComponent(ledgerId)}`
+    );
+    return ledger.reportingCcy;
+  },
+  // The keys the web live view sends: all but those on a retired API, `subAccount` ""
+  // being the main account. A snapshot read (nonzero timestamp, as the server checks)
+  // ignores `exchanges`, so skip the lookup.
+  connectedExchanges: async (ledgerId, body) => {
+    if (body.snapshotTimestamp) return [];
+    const { keyInfos } = await apiGet<{ keyInfos?: KeyInfoAs[] | null }>(
+      `/exchange-api/exchange/key?ledgerId=${encodeURIComponent(ledgerId)}`
+    );
+    const exchanges = (keyInfos ?? [])
+      .filter(({ exchange }) => !deprecatedApiExchanges.includes(exchange))
+      .map(({ exchange, subAccount }) => ({ exchange, subAccount }));
+    if (exchanges.length === 0) throw new CliError(t(errors, "noConnectedExchanges"));
+    return exchanges;
+  }
+};
+
+/**
+ * Fill each `runtimeDefault` flag the user left out from the resolved ledger. An
+ * explicit `null` is not left out: it goes to the API, which rejects it.
+ */
+async function applyRuntimeDefaults(
+  cmdDef: CommandDef,
+  body: Record<string, unknown>,
+  ledgerId: string | undefined
+): Promise<void> {
+  if (ledgerId === undefined) return;
+  const missing = (cmdDef.options ?? []).filter(
+    opt => opt.runtimeDefault && getPath(body, opt.key) === undefined
+  );
+  const values = await Promise.all(
+    missing.map(opt =>
+      RUNTIME_DEFAULTS[opt.runtimeDefault as keyof typeof RUNTIME_DEFAULTS](ledgerId, body)
+    )
+  );
+  missing.forEach((opt, i) => setPath(body, opt.key, values[i]));
+}
+
 export async function dispatch(input: DispatchInput): Promise<unknown> {
   const body = buildRequestBody(input);
   await applyOwnUserguid(input.cmdDef, body);
   await applyOwnOrgId(input.cmdDef, body);
+  await applyRuntimeDefaults(input.cmdDef, body, input.ledgerId);
   const method = input.cmdDef.method;
   let url = resolvePath(input.cmdDef.path, body);
   if (method === "GET") {

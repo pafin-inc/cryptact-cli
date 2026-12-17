@@ -2,8 +2,8 @@ import type { Command } from "commander";
 import type { CommandDef } from "../cli-spec";
 import { dispatch } from "./dispatcher";
 import { CliError, exitCodeForError } from "./errors";
-import { formatResponse } from "./format-response";
-import { error, isJsonMode, printErrorJson } from "./output";
+import { formatResponse, nameResponseEnums } from "./format-response";
+import { error, getOutputFormat, isJsonMode, printErrorJson } from "./output";
 import { getHook, type HookContext } from "./runtime-hooks";
 
 /**
@@ -20,14 +20,26 @@ export async function runCommand(ctx: HookContext): Promise<void> {
     }
 
     const raw = hook?.call ? await hook.call(ctx, ctx.flags) : await dispatch(ctx);
-    const extracted = hook?.extract ? hook.extract(raw, ctx) : raw;
-    if (hook?.print) {
-      hook.print(extracted, ctx);
-    } else {
-      formatResponse(extracted, ctx.cmd);
-    }
+    printResult(raw, ctx);
   } catch (err) {
     reportError(err, ctx.cmd);
+  }
+}
+
+/** The extract → print phases, shared with the `--all` page walker. */
+export function printResult(raw: unknown, ctx: HookContext): void {
+  const hook = getHook(ctx.cmdDef);
+  const extracted = hook?.extract ? hook.extract(raw, ctx) : raw;
+  // Names read better in a table; JSON and CSV keep the codes the API sent.
+  const enumNames = ctx.cmdDef.responseEnumNames;
+  const shown =
+    enumNames && getOutputFormat(ctx.cmd) === "table"
+      ? nameResponseEnums(extracted, enumNames)
+      : extracted;
+  if (hook?.print) {
+    hook.print(shown, ctx);
+  } else {
+    formatResponse(shown, ctx.cmd);
   }
 }
 
