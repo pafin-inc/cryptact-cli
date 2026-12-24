@@ -522,7 +522,7 @@ export const spec: GroupDef[] = [
             flag: "--exchange <exchange>",
             key: "exchange",
             description:
-              "Exchange identifier (e.g. 'binance', 'bitflyer'). Must be API-capable. (52 values — see: cryptact reference show api_exchange)",
+              "Exchange identifier (e.g. 'binance', 'bitflyer'). Must be API-capable. (55 values — see: cryptact reference show api_exchange)",
             required: true,
             type: "string",
             enumRef: "api_exchange"
@@ -653,7 +653,7 @@ export const spec: GroupDef[] = [
             flag: "--exchange <exchange>",
             key: "exchange",
             description:
-              "Exchange identifier (e.g. 'binance'). Must be API-capable (52 values — see: cryptact reference show api_exchange)",
+              "Exchange identifier (e.g. 'binance'). Must be API-capable (55 values — see: cryptact reference show api_exchange)",
             required: true,
             type: "string",
             enumRef: "api_exchange"
@@ -738,7 +738,7 @@ export const spec: GroupDef[] = [
           {
             flag: "--exchange <exchange>",
             key: "exchange",
-            description: "exchange (52 values — see: cryptact reference show api_exchange)",
+            description: "exchange (55 values — see: cryptact reference show api_exchange)",
             required: true,
             type: "string",
             enumRef: "api_exchange"
@@ -794,7 +794,7 @@ export const spec: GroupDef[] = [
             flag: "--exchange-id <exchange-id>",
             key: "exchangeId",
             description:
-              "Exchange identifier: a CEX exchange ID (e.g. 'binance'), a DeFi chain ID (e.g. 'ethereum'), the literal 'defi' for all chains, or a chain family ('EVM' | 'SOLANA' | 'COSMOS' | 'BITCOIN' | 'SUI'). Omit to sync every connected exchange. (106 values — see: cryptact reference show exchange-id)",
+              "Exchange identifier: a CEX exchange ID (e.g. 'binance'), a DeFi chain ID (e.g. 'ethereum'), the literal 'defi' for all chains, or a chain family ('EVM' | 'SOLANA' | 'COSMOS' | 'BITCOIN' | 'SUI'). Omit to sync every connected exchange. (109 values — see: cryptact reference show exchange-id)",
             required: false,
             type: "string",
             enumRef: "exchange-id"
@@ -1104,6 +1104,13 @@ export const spec: GroupDef[] = [
             flag: "--ledger.allow-marginal-flip <true|false>",
             key: "ledger.allowMarginalFlip",
             description: "ledger.allowMarginalFlip",
+            required: false,
+            type: "boolean"
+          },
+          {
+            flag: "--ledger.allow-recover-over-lent <true|false>",
+            key: "ledger.allowRecoverOverLent",
+            description: "ledger.allowRecoverOverLent",
             required: false,
             type: "boolean"
           },
@@ -2570,13 +2577,16 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "kucoin",
     "kucoin-futures",
     "mexc",
+    "ndax",
     "okj",
     "okx",
     "phemex",
     "poloniex",
     "swyftx",
     "wazirx",
+    "whitebit",
     "upbit",
+    "xt",
     "zaif"
   ],
   exchange_api_endpoint: [
@@ -2680,6 +2690,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "adjustments",
     "affiliate_payouts",
     "earn",
+    "usdt_m_futures",
     "auto_invest",
     "blvt_redemptions",
     "blvt_subscriptions",
@@ -2783,13 +2794,16 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "kucoin",
     "kucoin-futures",
     "mexc",
+    "ndax",
     "okj",
     "okx",
     "phemex",
     "poloniex",
     "swyftx",
     "wazirx",
+    "whitebit",
     "upbit",
+    "xt",
     "zaif",
     "defi"
   ],
@@ -2894,6 +2908,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "adjustments",
     "affiliate_payouts",
     "earn",
+    "usdt_m_futures",
     "auto_invest",
     "blvt_redemptions",
     "blvt_subscriptions",
@@ -2995,13 +3010,16 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "kucoin",
     "kucoin-futures",
     "mexc",
+    "ndax",
     "okj",
     "okx",
     "phemex",
     "poloniex",
     "swyftx",
     "wazirx",
+    "whitebit",
     "upbit",
+    "xt",
     "zaif",
     "bsc",
     "ethereum",
@@ -4147,7 +4165,9 @@ export const deprecatedApiExchanges: string[] = [
   "ascendex",
   "bitmart",
   "bittrex",
+  "btcc",
   "coinbasepro",
+  "coinex",
   "coinlistpro",
   "decurret-store",
   "ftx",
