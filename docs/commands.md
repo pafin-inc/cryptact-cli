@@ -710,13 +710,17 @@ cryptact defi search --limit 20 \
 
 ### `defi edit`
 
-Correct how DeFi transactions are classified. `--transactions` is a JSON array of `[chain, txHash]` pairs (UPPERCASE chain names). `--action` is required; `--transfer-type` takes `BONUS`, `GIVE`, `PAY`, `RECEIVE`, `SELF`, or `LOSS` for `TRANSFER` actions and defaults to `null` otherwise. `--action null` clears an existing manual edit.
+Correct how DeFi transactions are classified. `--transactions` is a JSON array of `[chain, txHash]` pairs (UPPERCASE chain names). `--action` is required; `--transfer-type` takes `BONUS`, `GIVE`, `PAY`, `RECEIVE`, `SELF`, or `LOSS` for `TRANSFER` actions and defaults to `null` otherwise.
+
+`--action null` with no transfer type clears your manual edits of those transactions (an edit already applied is removed at the next sync), and repeating it changes nothing. That form is destructive: it requires `--execute`.
 
 ```bash
 cryptact defi edit \
   --transactions '[["ETHEREUM","0xabc123..."]]' \
   --action SWAP \
   --transfer-type null
+
+cryptact defi edit --transactions '[["ETHEREUM","0xabc123..."]]' --action null --execute
 ```
 
 **Action types:**

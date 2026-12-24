@@ -120,7 +120,7 @@ function buildModel(): GroupModel[] {
         flags.push({ flag: "--all", description: "Fetch every page and combine results" });
         flags.push(toFlagModel("--max-pages <n>", "Cap the number of pages fetched"));
       }
-      if (cmd.destructive) {
+      if (cmd.destructive || cmd.destructiveWhenNull) {
         flags.push({
           flag: "--execute",
           description: "Actually perform this destructive operation"

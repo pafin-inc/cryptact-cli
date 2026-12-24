@@ -59,6 +59,8 @@ export interface CommandDef {
   ledgerIdPath?: string;
   /** Requires --execute (or CRYPTACT_CLI_NO_CONFIRM=1) to run. */
   destructive?: true;
+  /** Requires --execute, as `destructive` does, when each of these option keys is null or omitted. */
+  destructiveWhenNull?: string[];
   description: string;
   aliases?: string[];
   enterprise?: true;
@@ -205,6 +207,7 @@ export const spec: GroupDef[] = [
         path: "/defi/user-edit",
         type: "mutation",
         needsLedger: true,
+        destructiveWhenNull: ["action", "transferType"],
         description: "Edit a DeFi transaction classification",
         options: [
           {
@@ -220,7 +223,7 @@ export const spec: GroupDef[] = [
             flag: "--action <action>",
             key: "action",
             description:
-              "DeFi action to apply (e.g. 'SWAP', 'TRANSFER', 'BONUS', 'PAY', 'HARVEST'). null CLEARS an existing manual edit (24 values — see: cryptact reference show defi_action) — accepts \"null\"",
+              "DeFi action to apply (e.g. 'SWAP', 'TRANSFER', 'BONUS', 'PAY', 'HARVEST'). null with a null transferType CLEARS the manual edit of these transactions (an edit already applied is removed at the next sync); repeating it changes nothing (24 values — see: cryptact reference show defi_action) — accepts \"null\"",
             required: true,
             type: "string",
             enumRef: "defi_action",

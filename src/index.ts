@@ -169,7 +169,7 @@ function registerRouteCommand(parent: Command, cmdDef: CommandDef): void {
   }
 
   // Destructive commands refuse to run without an explicit go-ahead
-  if (cmdDef.destructive) {
+  if (cmdDef.destructive || cmdDef.destructiveWhenNull) {
     c.option("--execute", "Actually perform this destructive operation (default: refuse)");
   }
 
@@ -194,7 +194,7 @@ function registerRouteCommand(parent: Command, cmdDef: CommandDef): void {
       const { flags, locals, warnings } = parseFlags(options, rawOptions);
       reportWarnings(warnings, cmdRef);
 
-      if (shouldRefuseDestructive(cmdDef, rawOptions)) {
+      if (shouldRefuseDestructive(cmdDef, rawOptions, flags)) {
         throw new UsageError(
           `Refusing to run destructive command '${cmdDef.name}' without --execute.\n` +
             `Re-run with --execute to proceed, or set CRYPTACT_CLI_NO_CONFIRM=1 to disable this guard.`,

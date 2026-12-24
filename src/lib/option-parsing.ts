@@ -263,18 +263,20 @@ export function cursorFlagBlockingAll(flags: Record<string, unknown>): string | 
 }
 
 /**
- * Whether a destructive command must refuse to run: it is marked destructive,
- * the user did not pass `--execute`, and the `CRYPTACT_CLI_NO_CONFIRM=1` bypass
- * is not set.
+ * Whether a destructive command must refuse to run: it is marked destructive, or
+ * each of its `destructiveWhenNull` flags is null or omitted in the parsed
+ * `flags`; the user did not pass `--execute`; and the `CRYPTACT_CLI_NO_CONFIRM=1`
+ * bypass is not set.
  */
 export function shouldRefuseDestructive(
-  cmdDef: { destructive?: boolean },
+  cmdDef: { destructive?: boolean; destructiveWhenNull?: string[] },
   rawOptions: Record<string, unknown>,
+  flags: Record<string, unknown>,
   env: NodeJS.ProcessEnv = process.env
 ): boolean {
-  return (
-    cmdDef.destructive === true &&
-    rawOptions.execute !== true &&
-    env.CRYPTACT_CLI_NO_CONFIRM !== "1"
-  );
+  const destructive =
+    cmdDef.destructive === true ||
+    (cmdDef.destructiveWhenNull?.every(key => flags[key] === null || flags[key] === undefined) ??
+      false);
+  return destructive && rawOptions.execute !== true && env.CRYPTACT_CLI_NO_CONFIRM !== "1";
 }
