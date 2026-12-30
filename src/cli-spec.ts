@@ -1681,6 +1681,14 @@ export const spec: GroupDef[] = [
             jsonShape: "object"
           },
           {
+            flag: "--upload-file-id <n>",
+            key: "uploadFileId",
+            description:
+              "Delete one uploaded file, given with its exact type and period. Refused if a transaction of its type, or of a linked type, comes from elsewhere on or after its first remaining one.",
+            required: false,
+            type: "number"
+          },
+          {
             flag: "--sub-ids <json>",
             key: "subIds",
             description:
@@ -3841,6 +3849,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "bitpoint.Cashflow",
     "bitrue.Trades",
     "bitrue.Benefits",
+    "bitrue.TransactionHistory",
     "bitrue.Deposits",
     "bitrue.Withdraw",
     "bitstamp.Transactions",
@@ -4043,6 +4052,7 @@ export const enumRegistry: Record<string, (string | number)[]> = {
     "okx.FundingHistory",
     "paradex.Fills",
     "pbrlending.Lending",
+    "pbrlending.Wallet",
     "phemex.Trades",
     "phemex.Convert",
     "phemex.Contracts",
